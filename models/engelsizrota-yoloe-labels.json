@@ -1,0 +1,185 @@
+{
+ "model": "YOLOE-26 (Ultralytics) + EngelsizRota engel listesi",
+ "names": [
+  "person",
+  "bicycle",
+  "motorcycle",
+  "car",
+  "bus",
+  "truck",
+  "electric scooter",
+  "stairs",
+  "staircase",
+  "steps",
+  "curb",
+  "damaged road",
+  "pothole",
+  "broken pavement",
+  "puddle",
+  "open manhole",
+  "traffic cone",
+  "road barrier",
+  "plastic barrier",
+  "barricade",
+  "construction fence",
+  "pole",
+  "bollard",
+  "street lamp",
+  "traffic sign",
+  "traffic light",
+  "tree",
+  "bench",
+  "trash can",
+  "fire hydrant",
+  "dog",
+  "chair",
+  "table"
+ ],
+ "labels": {
+  "person": [
+   "İnsan",
+   "kalabalik"
+  ],
+  "bicycle": [
+   "Bisiklet",
+   "arac_gecisi"
+  ],
+  "motorcycle": [
+   "Motosiklet",
+   "arac_gecisi"
+  ],
+  "car": [
+   "Araç",
+   "arac_gecisi"
+  ],
+  "bus": [
+   "Otobüs",
+   "arac_gecisi"
+  ],
+  "truck": [
+   "Kamyon",
+   "arac_gecisi"
+  ],
+  "electric scooter": [
+   "Elektrikli scooter",
+   "arac_gecisi"
+  ],
+  "stairs": [
+   "Merdiven",
+   "basamak"
+  ],
+  "staircase": [
+   "Merdiven",
+   "basamak"
+  ],
+  "steps": [
+   "Basamak",
+   "basamak"
+  ],
+  "curb": [
+   "Bordür",
+   "basamak"
+  ],
+  "damaged road": [
+   "Bozuk zemin / çukur",
+   "cukur"
+  ],
+  "pothole": [
+   "Çukur",
+   "cukur"
+  ],
+  "broken pavement": [
+   "Bozuk kaldırım",
+   "cukur"
+  ],
+  "puddle": [
+   "Su birikintisi",
+   "cukur"
+  ],
+  "open manhole": [
+   "Açık rögar",
+   "cukur"
+  ],
+  "traffic cone": [
+   "Trafik konisi",
+   "yol_calismasi"
+  ],
+  "road barrier": [
+   "Bariyer",
+   "yol_calismasi"
+  ],
+  "plastic barrier": [
+   "Bariyer",
+   "yol_calismasi"
+  ],
+  "barricade": [
+   "Barikat",
+   "yol_calismasi"
+  ],
+  "construction fence": [
+   "İnşaat çiti",
+   "yol_calismasi"
+  ],
+  "pole": [
+   "Direk",
+   "direk"
+  ],
+  "bollard": [
+   "Bariyer direği",
+   "direk"
+  ],
+  "street lamp": [
+   "Sokak lambası",
+   "direk"
+  ],
+  "traffic sign": [
+   "Trafik levhası",
+   "direk"
+  ],
+  "traffic light": [
+   "Trafik ışığı",
+   "direk"
+  ],
+  "tree": [
+   "Ağaç",
+   "direk"
+  ],
+  "bench": [
+   "Bank",
+   "direk"
+  ],
+  "trash can": [
+   "Çöp kutusu",
+   "direk"
+  ],
+  "fire hydrant": [
+   "Yangın musluğu",
+   "direk"
+  ],
+  "dog": [
+   "Köpek",
+   "direk"
+  ],
+  "chair": [
+   "Sandalye",
+   "direk"
+  ],
+  "table": [
+   "Masa",
+   "direk"
+  ]
+ },
+ "quiet_unless_close": [
+  "bench",
+  "bollard",
+  "chair",
+  "fire hydrant",
+  "pole",
+  "street lamp",
+  "table",
+  "traffic light",
+  "traffic sign",
+  "trash can",
+  "tree"
+ ]
+}

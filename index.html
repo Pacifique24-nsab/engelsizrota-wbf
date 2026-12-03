@@ -1,0 +1,1476 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c4a6e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EngelsizRota">
+<title>EngelsizRota — Akıllı Engel & Rota Asistanı</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%AD%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    --bg:#e6f2ff; --panel:#f5faff; --panel2:#dbeafe; --text:#0f172a; --muted:#475569;
+    --ok:#16a34a; --warn:#d97706; --crit:#dc2626; --accent:#0284c7; --ai:#7c3aed; --line:#bfdbfe;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,Segoe UI,Roboto,sans-serif;transition:background .2s,color .2s}
+  header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#f8fbff;border-bottom:1px solid var(--line);flex-wrap:wrap;box-shadow:0 1px 4px rgba(2,132,199,.08)}
+  header h1{font-size:20px;margin:0;color:#0c4a6e}
+  header .sub{font-size:12px;color:#0369a1;background:#e0f2fe;padding:3px 9px;border-radius:6px;border:1px solid #7dd3fc;font-weight:600}
+  header .pill{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pill span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel2);color:var(--muted);font-weight:600}
+  .pill span.on{background:#dcfce7;color:#15803d;border:1px solid #86efac}
+  .pill span.off{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
+  .pill span.ai-on{background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd}
+  main{display:grid;grid-template-columns:minmax(350px,1fr) minmax(370px,1.25fr);gap:14px;padding:14px}
+  @media(max-width:950px){main{grid-template-columns:1fr}}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(2,132,199,.06)}
+  h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em;color:#0369a1;display:flex;align-items:center;justify-content:space-between}
+  label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px;font-weight:600}
+  input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #93c5fd;background:#ffffff;color:var(--text);font-size:15px}
+  button{padding:11px 14px;border-radius:10px;border:0;background:var(--accent);color:#ffffff;font-weight:700;font-size:14px;cursor:pointer;transition:.15s}
+  button:hover{filter:brightness(1.06)}
+  button.sec{background:var(--panel2);color:#0f172a;border:1px solid #93c5fd}
+  button.ai-btn{background:var(--ai);color:#ffffff}
+  button.hud-btn{background:#0c4a6e;color:#e0f2fe;border:1px solid #38bdf8;padding:7px 12px;font-size:13px}
+  button.active{outline:3px solid var(--warn)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #0284c7;outline-offset:2px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row>*{flex:1 1 auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+  #camBox{position:relative;background:#0f172a;border-radius:10px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;border:1px solid #93c5fd}
+  #cam,#camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;background:#0f172a}
+  #hudCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #camMsg{position:relative;color:#e0f2fe;text-align:center;padding:20px;font-size:14px}
+  .telemetry{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+  @media(max-width:520px){.telemetry{grid-template-columns:repeat(2,1fr)}}
+  .tbox{background:#ffffff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}
+  .tbox small{display:block;font-size:11px;color:var(--muted)}
+  .tbox b{font-size:14px;color:#0c4a6e}
+  #banner{margin-top:12px;padding:16px;border-radius:12px;font-size:19px;font-weight:800;text-align:center;background:#dcfce7;color:#14532d;border:1px solid #86efac;transition:.15s}
+  #banner.warn{background:#fef3c7;color:#78350f;border-color:#fcd34d}
+  #banner.crit{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5;animation:pulse .7s infinite alternate}
+  @keyframes pulse{to{filter:brightness(.94)}}
+  .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .quick button{background:#ffffff;color:#0f172a;border:1px solid #93c5fd;font-size:13px;padding:9px 8px}
+  #log{list-style:none;margin:10px 0 0;padding:0;max-height:175px;overflow:auto;font-size:13px}
+  #log li{padding:6px 8px;border-left:4px solid var(--ok);background:#ffffff;border-top:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;margin-bottom:4px;border-radius:4px;display:flex;align-items:center;gap:6px}
+  #log li.warn{border-left-color:var(--warn)} #log li.crit{border-left-color:var(--crit)}
+  #log time{color:var(--muted);font-size:11px;white-space:nowrap}
+  .badge-ai{background:#ede9fe;color:#6d28d9;font-size:10px;padding:1px 5px;border-radius:4px;font-weight:700;border:1px solid #c4b5fd}
+  #map{height:430px;border-radius:10px;border:1px solid #93c5fd}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .toolbar button{flex:1 1 130px}
+  #routes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .rcard{flex:1 1 150px;padding:10px;border-radius:10px;background:#ffffff;border:2px solid var(--line);cursor:pointer}
+  .rcard.sel{border-color:var(--accent);background:#f0f9ff}
+  .rcard b{font-size:17px;color:#0c4a6e}
+  #steps{margin:10px 0 0;padding-left:22px;max-height:190px;overflow:auto}
+  #steps li{padding:3px 0}
+  #steps li.cur{color:var(--accent);font-weight:700}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .hint.alert{color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:8px 10px;font-weight:600}
+  .emoji-icon{font-size:24px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  details{margin-top:10px;background:#eff6ff;padding:10px;border-radius:10px;border:1px solid var(--line)}
+  summary{cursor:pointer;color:#0c4a6e;font-weight:700;font-size:14px}
+  .chk-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--text)}
+  .chk-row input{width:auto}
+  .ml-status{font-size:12px;padding:6px 10px;border-radius:8px;background:#ffffff;border:1px solid var(--line);margin-top:8px;color:#0369a1;font-weight:600}
+
+  /* ---------- Lenovo Legion Glasses (Gen 2) Gözlük HUD Modu ---------- */
+  body.glasses-mode{background:#020617;color:#f8fafc}
+  body.glasses-mode header{background:#091326;border-bottom:1px solid #1e293b;padding:8px 14px}
+  body.glasses-mode header h1{color:#38bdf8;font-size:18px}
+  body.glasses-mode header .sub{display:none}
+  body.glasses-mode main{grid-template-columns:1.35fr 1fr;gap:12px;padding:10px;height:calc(100vh - 54px)}
+  @media(max-width:900px){body.glasses-mode main{grid-template-columns:1fr;height:auto}}
+  body.glasses-mode section{background:#091326;border:1px solid #1e293b;padding:10px;display:flex;flex-direction:column}
+  body.glasses-mode h2{color:#38bdf8;font-size:13px;margin-bottom:6px}
+  body.glasses-mode .cam-controls,
+  body.glasses-mode details,
+  body.glasses-mode .quick,
+  body.glasses-mode #log,
+  body.glasses-mode .toolbar,
+  body.glasses-mode .map-controls,
+  body.glasses-mode #routes,
+  body.glasses-mode #mapHint,
+  body.glasses-mode #btnExportReport,
+  body.glasses-mode #btnClearHaz{display:none !important}
+  body.glasses-mode #camBox{aspect-ratio:auto;flex:1 1 auto;min-height:240px;border:2px solid #38bdf8}
+  body.glasses-mode .telemetry{margin-top:8px}
+  body.glasses-mode .tbox{background:#0f172a;border-color:#334155;padding:8px}
+  body.glasses-mode .tbox small{color:#94a3b8;font-size:11px}
+  body.glasses-mode .tbox b{color:#38bdf8;font-size:17px}
+  body.glasses-mode #banner{margin-top:10px;font-size:24px;padding:18px;border-width:2px}
+  body.glasses-mode #map{height:240px;border-color:#334155}
+  body.glasses-mode #steps{max-height:none;flex:1 1 auto;font-size:16px;margin-top:8px}
+  body.glasses-mode #steps li.cur{background:rgba(56,189,248,.16);padding:6px 8px;border-radius:6px}
+  body.glasses-mode button.hud-btn{background:#38bdf8;color:#041e30}
+  #qrOverlay{position:fixed;inset:0;background:rgba(2,6,23,.82);display:grid;place-items:center;z-index:9999;cursor:pointer}
+  #qrOverlay[hidden]{display:none !important}
+  .qr-card{background:#fff;border-radius:18px;padding:22px 22px 16px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  .qr-card img{width:min(78vw,68vh,520px);height:auto;display:block;margin:0 auto}
+  .qr-card .qr-title{font-size:22px;font-weight:800;color:#0c4a6e;margin-bottom:8px}
+  .qr-card .qr-url{font-size:17px;font-weight:700;color:#0284c7;margin-top:10px;word-break:break-all}
+
+  button, a, .rcard, input, select { touch-action: manipulation; -webkit-tap-highlight-color: rgba(2,132,199,.18); }
+  @media (min-width:700px) and (max-width:1180px){
+    main{grid-template-columns:1fr 1.15fr;gap:12px;padding:12px}
+    #map{height:380px}
+    body.glasses-mode main{grid-template-columns:1.25fr 1fr;height:auto;min-height:calc(100vh - 54px)}
+  }
+
+</style>
+</head>
+<body>
+<header>
+  <div aria-hidden="true" style="font-size:26px">🧭</div>
+  <div>
+    <h1>EngelsizRota · Akıllı Engel &amp; Rota Asistanı</h1>
+  </div>
+  <span class="sub">Her cihazda: Cihaz kamerası + GPU · YOLO sunucusu · Deneyap · iPad / Mac / Telefon</span>
+  <div class="pill" aria-live="polite">
+    <span id="stCam" class="off">Kamera: kapalı</span>
+    <span id="stAi" class="off">ML / AI: kapalı</span>
+    <span id="stGps" class="off">Konum: yok</span>
+    <span id="stSens" class="off">Sensör: yok</span>
+    <button id="btnQr" class="hud-btn" title="Bu uygulamanın QR kodunu tam ekran göster">📱 QR</button>
+    <button id="btnGlassesMode" class="hud-btn" aria-pressed="false" title="Lenovo Legion Glasses için sadeleştirilmiş yüksek kontrastlı baş üstü ekran görünümü">🥽 Gözlük HUD Modu: Kapalı</button>
+  </div>
+</header>
+
+<main>
+  <div style="display:grid;gap:14px;align-content:start" class="left-col">
+    <section aria-labelledby="h-cam">
+      <h2 id="h-cam">
+        <span>Canlı Kamera &amp; HUD Görüş</span>
+        <span id="fpsBadge" style="font-size:11px;color:var(--accent)">—</span>
+      </h2>
+      <div id="camBox">
+        <video id="camVideo" playsinline muted autoplay aria-label="Cihaz kamerasından canlı görüntü"></video>
+        <img id="cam" alt="Deneyap kamerasından canlı görüntü" crossorigin="anonymous">
+        <canvas id="hudCanvas"></canvas>
+        <div id="camMsg">Kamera kapalı.</div>
+      </div>
+
+      <div class="telemetry">
+        <div class="tbox"><small>Aktif Model</small><b id="telAi">Kapalı</b></div>
+        <div class="tbox"><small>Algılanan Nesne</small><b id="telObj">—</b></div>
+        <div class="tbox"><small>Yön / Saat</small><b id="telDir">—</b></div>
+        <div class="tbox"><small>Mesafe / Güven</small><b id="telDist">—</b></div>
+      </div>
+
+      <div class="cam-controls">
+        <div class="grid2">
+          <div>
+            <label for="camSource">Kamera kaynağı</label>
+            <select id="camSource">
+              <option value="device">Bu cihazın kamerası (dizüstü, MacBook, iPad, telefon, USB kamera)</option>
+              <option value="deneyap">Deneyap Kart kamerası (Wi-Fi / IP adresi)</option>
+            </select>
+          </div>
+          <div id="deviceCamBox">
+            <label for="camDevice">Kamera seç</label>
+            <select id="camDevice"><option value="">Varsayılan (varsa arka kamera)</option></select>
+          </div>
+        </div>
+
+        <div class="grid2" id="deneyapBox">
+          <div>
+            <label for="camUrl">Deneyap kamera adresi</label>
+            <input id="camUrl" value="http://192.168.1.50:81/stream" inputmode="url" autocomplete="off" placeholder="http://deneyap.local:81/stream">
+          </div>
+          <div>
+            <label for="camMode">Görüntü modu</label>
+            <select id="camMode">
+              <option value="stream">Canlı akış (MJPEG /stream)</option>
+              <option value="snap">Anlık görüntü (/capture, yavaş ağ için)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="btnCam">▶ Kamerayı başlat</button>
+          <button id="btnCamStop" class="sec">Durdur</button>
+          <button id="btnVoice" class="sec" aria-pressed="true">🔊 Sesli uyarı: Açık</button>
+        </div>
+        <div class="hint" id="camHint" hidden></div>
+      </div>
+
+      <details open>
+        <summary>🧠 Yapay Zeka &amp; ML Kaynağı (Cihaz GPU'sunda COCO-SSD · YOLO sunucusunda YOLOE / YOLOv8)</summary>
+        <div class="grid2" style="margin-top:6px">
+          <div>
+            <label for="mlMode">Aktif ML / AI Motoru</label>
+            <select id="mlMode">
+              <option value="off">Kapalı (Sadece kamera)</option>
+              <option value="yoloe">Bu cihazda · YOLOE (33 engel türü + dış hat)</option>
+              <option value="browser">Bu cihazda · COCO-SSD (80 günlük nesne, en hafif)</option>
+              <option value="legion">YOLO sunucusu · bu bilgisayar / dizüstü</option>
+              <option value="pi">YOLO sunucusu · Raspberry Pi</option>
+            </select>
+          </div>
+          <div>
+            <label for="aiConf">Algılama &amp; Harita Eşiği (%)</label>
+            <input id="aiConf" type="number" min="40" max="99" value="65" inputmode="numeric">
+          </div>
+        </div>
+
+        <div id="yoloeBox" style="margin-top:6px">
+          <label for="yoloeSize">YOLOE model boyutu</label>
+          <select id="yoloeSize">
+            <option value="auto">Otomatik (telefon/tablet: hızlı · bilgisayar: doğru)</option>
+            <option value="n">Hızlı · nano (≈11 MB)</option>
+            <option value="s">Doğru · small (≈41 MB)</option>
+          </select>
+          <div class="hint">Merdiven, bordür, çukur/bozuk zemin, koni, bariyer, direk, araç, insan… — internet gerekmez, model bir kez iner. Cihazın GPU'su (WebGPU) varsa onu, yoksa işlemciyi kullanır.</div>
+        </div>
+
+        <div id="legionBox" style="margin-top:6px">
+          <label for="aiWsUrl">YOLO sunucusu adresi (WebSocket)</label>
+          <div class="row">
+            <input id="aiWsUrl" value="ws://localhost:8000/ws" inputmode="url" autocomplete="off">
+            <button id="btnAiConn" class="ai-btn" style="flex:0 0 auto">Sunucuya Bağlan</button>
+          </div>
+          <label class="chk-row">
+            <input type="checkbox" id="sendFrames">
+            <span>📤 Bu sayfadaki kamera karelerini sunucuya gönder (kamerayı yalnızca tarayıcı kullanır; Windows'ta aynı kamerayı iki program açamaz)</span>
+          </label>
+        </div>
+
+        <div class="ml-status" id="mlStatusText">Durum: ML motoru kapalı.</div>
+
+        <label class="chk-row">
+          <input type="checkbox" id="autoMapOn" checked>
+          <span>Yakın ve kalıcı engelleri (en az 3 ardışık karede görülen) konumunuza işle ve rotayı güncelle</span>
+        </label>
+        <div class="row" style="margin-top:8px">
+          <button id="btnAiSim" class="sec">🧪 Örnek HUD Testi</button>
+        </div>
+        <div class="hint">Not: Ses ve kutuların çakışmaması için aynı anda yalnızca seçili ML motoru çalışır.</div>
+      </details>
+
+      <details>
+        <summary>Gelişmiş: Mesafe Sensörü (Sensör Füzyonu)</summary>
+        <label for="sensUrl">Mesafe sensörü adresi (HC-SR04 / ToF)</label>
+        <input id="sensUrl" placeholder="http://deneyap.local/mesafe" inputmode="url">
+        <div class="hint">100 cm altı kritik alarm verir ve ML tespitleriyle birleştirilir. Sensör cevabında <code>Access-Control-Allow-Origin: *</code> başlığı olmalıdır.</div>
+        <div class="row" style="margin-top:8px"><button id="btnSens" class="sec">Sensörü dinle</button></div>
+        <div class="hint" id="sensHint" hidden></div>
+      </details>
+    </section>
+
+    <section aria-labelledby="h-warn">
+      <h2 id="h-warn">
+        <span>Çok Duyulu Uyarı Merkezi</span>
+        <button id="btnExportReport" class="sec" style="padding:5px 10px;font-size:12px">📥 Engel Raporu (GeoJSON)</button>
+      </h2>
+      <div id="banner" role="alert" aria-live="assertive">Yol temiz</div>
+      <div class="quick" id="quick"></div>
+      <ul id="log" aria-label="Uyarı geçmişi"></ul>
+    </section>
+  </div>
+
+  <section aria-labelledby="h-map">
+    <h2 id="h-map">
+      <span>Dinamik Rota &amp; Engel Haritası</span>
+      <button id="btnClearHaz" class="sec" style="padding:5px 10px;font-size:12px">Engelleri Temizle</button>
+    </h2>
+    <div class="toolbar">
+      <button class="sec" data-mode="start">📍 Başlangıç seç</button>
+      <button class="sec" data-mode="end">🏁 Hedef seç</button>
+      <button class="sec" data-mode="hazard">⚠️ Engel işaretle</button>
+      <button class="sec" data-mode="sim">🧪 Konumu elle koy</button>
+    </div>
+    <div class="toolbar">
+      <button id="btnLoc" class="sec">Konumumu başlangıç yap</button>
+      <button id="btnRoute">Rotayı hesapla</button>
+      <button id="btnTrack" class="sec">▶ Yürüyüşü takip et</button>
+    </div>
+    <div class="grid2 map-controls" style="margin-bottom:8px">
+      <div>
+        <label for="hazType">Manuel işaretlenecek engel türü</label>
+        <select id="hazType"></select>
+      </div>
+      <div>
+        <label for="penalty">Engelden kaçınma ağırlığı</label>
+        <select id="penalty">
+          <option value="30">Düşük</option>
+          <option value="90" selected>Orta</option>
+          <option value="240">Yüksek (engelsiz yolu tercih et)</option>
+        </select>
+      </div>
+    </div>
+    <div id="map" role="application" aria-label="Rota haritası"></div>
+    <div class="hint" id="mapHint">Başlangıç ve hedefi haritadan seçin veya “Konumu elle koy” ile test konumu belirleyin.</div>
+    <div id="routes"></div>
+    <ol id="steps" aria-label="Yön tarifi"></ol>
+  </section>
+</main>
+
+<div id="qrOverlay" hidden role="dialog" aria-modal="true" aria-label="EngelsizRota QR kodu">
+  <div class="qr-card">
+    <div class="qr-title">Canlı demoyu telefonunuzda deneyin</div>
+    <img src="qr/engelsizrota-qr.svg" alt="pacifique24-nsab.github.io/engelsizrota bağlantısının QR kodu">
+    <div class="qr-url">pacifique24-nsab.github.io/engelsizrota</div>
+    <div class="hint">Telefon kamerasıyla okutun · Kapatmak için dokunun veya Esc</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+/* ---------- Yardımcılar & Depolama ---------- */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v===null? d : JSON.parse(v);}catch(e){return d} },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const HAZARDS = {
+  basamak:{e:'🪜', t:'Basamak / merdiven'},
+  cukur:{e:'🕳️', t:'Çukur / bozuk zemin'},
+  yol_calismasi:{e:'🚧', t:'Yol çalışması'},
+  direk:{e:'🚏', t:'Kaldırımda direk / nesne'},
+  arac_gecisi:{e:'🚗', t:'Araç / motosiklet'},
+  kaldirim_yok:{e:'⛔', t:'Geçiş kapalı'},
+  kalabalik:{e:'👥', t:'Yoğun insan / kalabalık'}
+};
+Object.entries(HAZARDS).forEach(([k,v])=>{
+  const o=document.createElement('option'); o.value=k; o.textContent=v.e+' '+v.t; $('hazType').appendChild(o);
+});
+
+/* ---------- Ortam: https mi, kamera izni var mı? ---------- */
+const IS_HTTPS = location.protocol === 'https:';
+const SECURE = !!window.isSecureContext;
+const HAS_GUM = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+// Uygulama içi önizleme / gömülü pencere mi? (Claude önizlemesi, iframe vb. kamera izni veremez)
+const IN_FRAME = (()=>{ try{ return window.self !== window.top; }catch(e){ return true; } })();
+const CAM_POLICY_OK = (()=>{ try{ const p = document.permissionsPolicy || document.featurePolicy; return p && p.allowsFeature ? p.allowsFeature('camera') : true; }catch(e){ return true; } })();
+const PREVIEW_MSG = 'Bu sayfa bir <b>önizleme / gömülü pencerede</b> açık; burada kamera izni verilemez ve harita yüklenmeyebilir.<br>Dosyayı gerçek bir tarayıcıda açın: Chrome veya Safari → <b>http://localhost:8000</b> (ya da GitHub Pages bağlantısı).';
+const LOOPBACK_RE = /^(https?|wss?):\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i;
+// https sayfadan http:// veya ws:// (localhost dışı) istek: iPad/Safari ve Firefox engeller; Chrome "yerel ağ" izni sorabilir.
+function mixedRisk(url){ return IS_HTTPS && /^(http|ws):\/\//i.test(url) && !LOOPBACK_RE.test(url); }
+function showHint(id, html){ const e=$(id); if(!html){ e.hidden=true; e.innerHTML=''; return; } e.hidden=false; e.className='hint alert'; e.innerHTML=html; }
+
+/* ---------- Gözlük HUD Modu (Lenovo Legion Glasses Gen 2) ---------- */
+let glassesMode = store.get('glassesMode', false);
+function applyGlassesMode(){
+  document.body.classList.toggle('glasses-mode', glassesMode);
+  const btn = $('btnGlassesMode');
+  btn.textContent = '🥽 Gözlük HUD Modu: ' + (glassesMode ? 'Açık' : 'Kapalı');
+  btn.setAttribute('aria-pressed', glassesMode);
+  setTimeout(()=>{ if(typeof map !== 'undefined') map.invalidateSize(); redrawHud(); }, 220);
+}
+$('btnGlassesMode').onclick = ()=>{
+  glassesMode = !glassesMode;
+  store.set('glassesMode', glassesMode);
+  applyGlassesMode();
+  if(glassesMode) raise('info', 'Gözlük HUD modu aktif: yüksek kontrastlı baş üstü görünüm', {cooldown:0});
+};
+
+/* ---------- Çok Duyulu Uyarı Sistemi ---------- */
+let voiceOn = store.get('voice', true);
+let audioCtx = null;
+const lastAlert = {};
+function unlockAudio(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+function beep(level){
+  try{
+    unlockAudio();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = level==='crit'? 1000 : 620; o.type='square';
+    g.gain.value = .14; o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + (level==='crit'? .42 : .18));
+  }catch(e){}
+}
+let speechUnlocked = false;
+function unlockSpeech(){
+  if(speechUnlocked || !('speechSynthesis' in window)) return;
+  try{
+    const ping = new SpeechSynthesisUtterance('');
+    ping.lang = 'tr-TR';
+    window.speechSynthesis.speak(ping);
+    speechUnlocked = true;
+  }catch(e){}
+}
+// iPad/iPhone: ses ve konuşma ancak ilk dokunuştan sonra açılır
+document.addEventListener('pointerdown', ()=>{ unlockSpeech(); unlockAudio(); }, {passive:true});
+
+function speak(text){
+  if(!voiceOn || !('speechSynthesis' in window)) return;
+  try{
+    const syn = window.speechSynthesis;
+    if(syn.paused && typeof syn.resume === 'function') syn.resume();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'tr-TR';
+    u.rate = 1.03;
+    if(syn.speaking || syn.pending){
+      syn.cancel();
+      setTimeout(()=>{ try{ syn.speak(u); }catch(e){} }, 60);
+    } else {
+      syn.speak(u);
+    }
+  }catch(e){}
+}
+let bannerTimer;
+function raise(level, text, opts={}){
+  const now = Date.now(), cd = opts.cooldown ?? 4000;
+  if(lastAlert[text] && now-lastAlert[text] < cd) return;
+  lastAlert[text] = now;
+  const b = $('banner'); b.className = level==='info'? '' : level; b.textContent = text;
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(()=>{ b.className=''; b.textContent='Yol temiz'; }, level==='crit'? 5500 : 3800);
+  const li = document.createElement('li'); li.className = level;
+  li.innerHTML = '<time>'+new Date().toLocaleTimeString('tr-TR')+'</time>' + (opts.tag?'<span class="badge-ai">'+opts.tag+'</span>':'');
+  li.appendChild(document.createTextNode(text));
+  $('log').prepend(li); while($('log').children.length>70) $('log').lastChild.remove();
+  if(level!=='info') beep(level);
+  if(level==='crit' && navigator.vibrate) navigator.vibrate([300,100,300,100,300]);
+  else if(level==='warn' && navigator.vibrate) navigator.vibrate(200);
+  speak(text);
+}
+const QUICK = [
+  ['crit','🚧 Engel var','Önünüzde engel var, durun'],
+  ['crit','🪜 Basamak','Dikkat, önünüzde basamak var'],
+  ['crit','🕳️ Çukur','Dikkat, zeminde çukur var'],
+  ['warn','🚗 Araç yaklaşıyor','Dikkat, araç yaklaşıyor'],
+  ['warn','⛔ Yol kapalı','Geçiş kapalı, alternatif rotaya yönelin'],
+  ['warn','👥 Kalabalık','Önünüzde yoğun kalabalık var']
+];
+QUICK.forEach(([lv,label,txt])=>{
+  const b=document.createElement('button'); b.textContent=label;
+  b.onclick=()=>raise(lv,txt,{cooldown:0}); $('quick').appendChild(b);
+});
+function setVoiceBtn(){ $('btnVoice').textContent = '🔊 Sesli uyarı: '+(voiceOn?'Açık':'Kapalı'); $('btnVoice').setAttribute('aria-pressed', voiceOn); }
+$('btnVoice').onclick=()=>{ voiceOn=!voiceOn; store.set('voice',voiceOn); setVoiceBtn(); if(voiceOn) speak('Sesli uyarı açık'); };
+setVoiceBtn();
+
+/* ---------- Kamera (cihaz kamerası veya Deneyap) & HUD ---------- */
+const cam = $('cam');          // Deneyap (MJPEG / capture) görüntüsü
+const video = $('camVideo');   // Cihaz kamerası (getUserMedia)
+const hud = $('hudCanvas');
+const hctx = hud.getContext('2d');
+let activeMedia = null;        // ML'in okuduğu öğe: video veya img
+let camOK = false, wantCam = false, camStream = null;
+let snapTimer = null, streamPoll = null, camTriedNoCors = false;
+let camFrames = 0, mlFrames = 0, lastInferMs = 0, wakeLock = null;
+
+$('camSource').value = store.get('camSource', (HAS_GUM && SECURE) ? 'device' : 'deneyap');
+$('camUrl').value = store.get('camUrl', $('camUrl').value);
+$('camMode').value = store.get('camMode', 'stream');
+$('sensUrl').value = store.get('sensUrl','');
+$('aiConf').value = store.get('aiConf', 65);
+$('autoMapOn').checked = store.get('autoMapOn', true);
+$('sendFrames').checked = store.get('sendFrames', true);
+$('mlMode').value = store.get('mlMode', 'yoloe');
+$('yoloeSize').value = store.get('yoloeSize', 'auto');
+
+function stat(id, cls, text){ const e=$(id); e.className = cls; e.textContent=text; }
+
+function mediaSize(){
+  if(activeMedia === video) return [video.videoWidth||0, video.videoHeight||0];
+  if(activeMedia === cam) return [cam.naturalWidth||0, cam.naturalHeight||0];
+  return [0,0];
+}
+function mediaReady(){ const [w,h]=mediaSize(); return w>0 && h>0; }
+
+/* HUD: tuvali kutunun gerçek boyutuna ve görüntünün "contain" alanına hizala */
+let lastDets = [];
+function fitHud(){
+  const r = $('camBox').getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(r.width*dpr)), h = Math.max(1, Math.round(r.height*dpr));
+  if(hud.width!==w || hud.height!==h){ hud.width=w; hud.height=h; }
+  return dpr;
+}
+function contentRect(){
+  const W=hud.width, H=hud.height; const [mw,mh]=mediaSize();
+  if(!mw || !mh) return {x:0,y:0,w:W,h:H};
+  const s=Math.min(W/mw, H/mh); const w=mw*s, h=mh*s;
+  return {x:(W-w)/2, y:(H-h)/2, w, h};
+}
+function clearHud(){ hctx.clearRect(0,0,hud.width,hud.height); }
+function drawHudBoxes(detections=[]){
+  lastDets = detections;
+  const dpr = fitHud();
+  clearHud();
+  // Kamera kapalıyken HUD testi yapılırsa bilgi yazısını gizle (üst üste binmesin)
+  $('camMsg').style.visibility = (!camOK && detections.length) ? 'hidden' : '';
+  if(!camOK && !detections.length) return;
+  const R = contentRect();
+  hctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+  hctx.lineWidth = 2*dpr;
+  hctx.setLineDash([8*dpr,6*dpr]);
+  hctx.beginPath();
+  hctx.moveTo(R.x+R.w*0.2, R.y+R.h);
+  hctx.lineTo(R.x+R.w*0.36, R.y+R.h*0.45);
+  hctx.lineTo(R.x+R.w*0.64, R.y+R.h*0.45);
+  hctx.lineTo(R.x+R.w*0.8, R.y+R.h);
+  hctx.stroke();
+  hctx.setLineDash([]);
+
+  const [mw,mh] = mediaSize();
+  detections.forEach(d=>{
+    let [x,y,w,h] = d.bbox || [0.3,0.4,0.4,0.4];
+    if(x>1 || y>1 || w>1 || h>1){ // piksel koordinatı geldiyse normalize et
+      const bw = mw || 640, bh = mh || 480;
+      x/=bw; y/=bh; w/=bw; h/=bh;
+    }
+    x = R.x + x*R.w; y = R.y + y*R.h; w*=R.w; h*=R.h;
+    const isCrit = d.level==='crit';
+    const color = isCrit ? '#dc2626' : '#d97706';
+    if(d.mask && d.mask.canvas){  // tarayıcı YOLOE maskesi
+      const [mx,my,mw2,mh2] = d.mask.rect;
+      hctx.save(); hctx.imageSmoothingEnabled = true;
+      hctx.drawImage(d.mask.canvas, R.x+mx*R.w, R.y+my*R.h, mw2*R.w, mh2*R.h);
+      hctx.restore();
+    }
+    if(Array.isArray(d.poly) && d.poly.length > 2){  // segmentasyon dış hattı (YOLOE)
+      hctx.beginPath();
+      d.poly.forEach(([px,py],k)=>{ const X=R.x+px*R.w, Y=R.y+py*R.h; k ? hctx.lineTo(X,Y) : hctx.moveTo(X,Y); });
+      hctx.closePath();
+      hctx.fillStyle = isCrit ? 'rgba(220,38,38,.28)' : 'rgba(217,119,6,.24)';
+      hctx.fill();
+    }
+    hctx.strokeStyle = color;
+    hctx.lineWidth = 3*dpr;
+    hctx.strokeRect(x,y,w,h);
+    const lbl = `${d.label || 'Nesne'} %${Math.round((d.conf||0.8)*100)}${d.dist_m ? ' · '+d.dist_m+'m' : ''}`;
+    hctx.font = `bold ${14*dpr}px system-ui, sans-serif`;
+    const tw = hctx.measureText(lbl).width + 12*dpr, th = 24*dpr;
+    const ly = Math.max(0, y-th);
+    hctx.fillStyle = color;
+    hctx.fillRect(x, ly, tw, th);
+    hctx.fillStyle = '#fff';
+    hctx.fillText(lbl, x+6*dpr, ly+17*dpr);
+  });
+}
+function redrawHud(){ drawHudBoxes(lastDets); }
+if('ResizeObserver' in window) new ResizeObserver(()=>redrawHud()).observe($('camBox'));
+else window.addEventListener('resize', redrawHud);
+
+/* FPS rozeti: kamera karesi + ML analiz hızı */
+setInterval(()=>{
+  let camTxt = '—';
+  if(camOK){
+    if(activeMedia===cam && $('camMode').value==='stream') camTxt = 'canlı';
+    else camTxt = camFrames + ' FPS';
+  }
+  const mm = $('mlMode').value;
+  const mlOn = (mm==='browser' && cocoModel && camOK) || (mm==='yoloe' && yoloe && camOK) || (isServerMode(mm) && aiConnected);
+  const ml = mlOn ? ` · ${isServerMode(mm)?'YOLO':(mm==='yoloe'?'YOLOE':'ML')} ${mlFrames}/sn${lastInferMs? ' ('+Math.round(lastInferMs)+' ms)':''}` : '';
+  $('fpsBadge').textContent = 'Kamera ' + camTxt + ml;
+  camFrames = 0; mlFrames = 0;
+}, 1000);
+
+function countVideoFrames(){
+  if(activeMedia!==video) return;
+  camFrames++;
+  if(video.requestVideoFrameCallback) video.requestVideoFrameCallback(countVideoFrames);
+}
+let lastVT = -1;
+function countVideoFramesRaf(){
+  if(activeMedia!==video) return;
+  if(video.currentTime !== lastVT){ lastVT = video.currentTime; camFrames++; }
+  requestAnimationFrame(countVideoFramesRaf);
+}
+
+async function keepAwake(on){
+  try{
+    if(on && 'wakeLock' in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', ()=>{ wakeLock=null; }); }
+    if(!on && wakeLock){ await wakeLock.release(); wakeLock=null; }
+  }catch(e){}
+}
+
+function camIdleMsg(){
+  if($('camSource').value==='device'){
+    return 'Kamera kapalı.<br>“▶ Kamerayı başlat”a basın; tarayıcı kamera izni isteyecek.<br><small>Dizüstü, MacBook, iPad, telefon veya takılı USB kamera — hepsi listelenir.</small>';
+  }
+  return 'Kamera bağlı değil.<br>Deneyap Kart adresini (IP veya deneyap.local) yazıp “▶ Kamerayı başlat”a basın.';
+}
+
+function camStop(userAction=true){
+  if(userAction) wantCam = false;
+  clearInterval(snapTimer); clearInterval(streamPoll); snapTimer=null; streamPoll=null;
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  try{ video.pause(); }catch(e){}
+  video.srcObject = null; video.style.display='none';
+  cam.onload = cam.onerror = null; cam.removeAttribute('src'); cam.style.display='none';
+  activeMedia = null; camOK = false; lastDets = [];
+  $('camMsg').style.display='block'; $('camMsg').innerHTML = camIdleMsg();
+  stat('stCam','off','Kamera: kapalı'); clearHud();
+  keepAwake(false);
+}
+
+async function listCameras(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try{
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    const sel = $('camDevice');
+    const cur = sel.value || store.get('camDevice','');
+    sel.innerHTML = '<option value="">Varsayılan (varsa arka kamera)</option>';
+    devs.forEach((d,i)=>{
+      const o=document.createElement('option'); o.value=d.deviceId;
+      o.textContent = d.label || ('Kamera '+(i+1)+' (izin sonrası adı görünür)');
+      sel.appendChild(o);
+    });
+    if([...sel.options].some(o=>o.value===cur)) sel.value = cur;
+  }catch(e){}
+}
+if(navigator.mediaDevices && navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange', listCameras);
+}
+
+async function startDeviceCam(){
+  if(!HAS_GUM || !SECURE){
+    $('camMsg').innerHTML = 'Bu cihazın kamerası yalnızca güvenli bağlantıda açılır (https:// veya localhost).<br>Uygulamayı GitHub Pages adresinden açın ya da “Deneyap Kart kamerası”nı seçin.';
+    stat('stCam','off','Kamera: https gerekli');
+    return;
+  }
+  const devId = $('camDevice').value;
+  const size = {width:{ideal:1280}, height:{ideal:720}};
+  const tries = devId
+    ? [{video:{deviceId:{exact:devId}, ...size}}, {video:{facingMode:{ideal:'environment'}, ...size}}, {video:true}]
+    : [{video:{facingMode:{ideal:'environment'}, ...size}}, {video:true}];
+  let lastErr = null;
+  $('camMsg').style.display='block';
+  $('camMsg').innerHTML = 'Kamera açılıyor…<br><small>İzin penceresi çıktıysa “İzin Ver”e basın.</small>';
+  stat('stCam','off','Kamera: izin bekleniyor');
+  for(const c of tries){
+    try{ camStream = await navigator.mediaDevices.getUserMedia({audio:false, ...c}); break; }
+    catch(e){ lastErr = e; if(e && e.name==='NotAllowedError') break; }
+  }
+  if(!camStream){
+    const n = lastErr && lastErr.name;
+    const why = n==='NotAllowedError' ? ((IN_FRAME || !CAM_POLICY_OK) ? PREVIEW_MSG : 'Kamera izni verilmedi. Adres çubuğundaki kamera simgesinden izin verin (Mac: Sistem Ayarları › Gizlilik ve Güvenlik › Kamera; iPad: Ayarlar › Safari › Kamera). Uygulama içi önizlemelerde kamera çalışmaz; sayfayı Chrome/Safari’de açın.')
+      : n==='NotFoundError' || n==='OverconstrainedError' ? 'Bu cihazda kullanılabilir kamera bulunamadı.'
+      : n==='NotReadableError' ? 'Kamera başka bir program tarafından kullanılıyor (ör. YOLO Python sunucusu --source ile, Zoom, Kamera uygulaması). O programı kapatın veya “kareleri sunucuya gönder” seçeneğini kullanın.'
+      : 'Kamera açılamadı ('+(n||'bilinmeyen hata')+').';
+    $('camMsg').innerHTML = why;
+    stat('stCam','off','Kamera: hata');
+    raise('warn', 'Kamera açılamadı', {cooldown:8000});
+    return;
+  }
+  const track = camStream.getVideoTracks()[0];
+  const s = track.getSettings ? track.getSettings() : {};
+  if(s.deviceId) store.set('camDevice', s.deviceId);
+  track.addEventListener('ended', ()=>{
+    if(activeMedia===video){ raise('warn','Kamera bağlantısı koptu',{cooldown:15000}); camStop(false); }
+  });
+  video.srcObject = camStream;
+  try{ await video.play(); }catch(e){}
+  activeMedia = video; camOK = true;
+  video.style.display='block'; $('camMsg').style.display='none';
+  $('mlStatusText').textContent = $('mlStatusText').textContent.replace(' Kamerayı başlatın.','');
+  stat('stCam','on','Kamera: ' + ((track.label||'cihaz').slice(0,28)));
+  await listCameras();
+  if(s.deviceId) $('camDevice').value = s.deviceId;
+  if(video.requestVideoFrameCallback) video.requestVideoFrameCallback(countVideoFrames); else requestAnimationFrame(countVideoFramesRaf);
+  drawHudBoxes([]);
+  keepAwake(true);
+}
+
+function startDeneyapCam(){
+  let url = $('camUrl').value.trim(); if(!url) return;
+  if(!/^https?:\/\//i.test(url)) url = 'http://'+url;
+  store.set('camUrl',url); store.set('camMode',$('camMode').value);
+  $('camUrl').value = url;
+  $('camMsg').style.display='block';
+  $('camMsg').innerHTML = 'Bağlanılıyor…';
+  camTriedNoCors = false;
+  cam.setAttribute('crossorigin','anonymous');
+  const shown = ()=>{
+    if(camOK) return;
+    camOK = true; activeMedia = cam;
+    $('mlStatusText').textContent = $('mlStatusText').textContent.replace(' Kamerayı başlatın.','');
+    cam.style.display='block'; $('camMsg').style.display='none';
+    stat('stCam','on','Kamera: Deneyap'); drawHudBoxes([]); keepAwake(true);
+  };
+  cam.onload = ()=>{ camFrames++; shown(); };
+  cam.onerror = ()=>{
+    // Kamera CORS başlığı göndermiyorsa: görüntüyü yine de göster (ML okuyamaz)
+    if(!camTriedNoCors && cam.hasAttribute('crossorigin') && !camOK){
+      camTriedNoCors = true; cam.removeAttribute('crossorigin');
+      cam.src = url + (url.includes('?')?'&':'?') + 'r=' + Date.now();
+      return;
+    }
+    if(camOK){ raise('warn','Kamera bağlantısı koptu',{cooldown:15000}); }
+    camOK=false; activeMedia=null; cam.style.display='none'; $('camMsg').style.display='block';
+    $('camMsg').innerHTML = (mixedRisk(url)
+      ? 'Görüntü engellendi: bu sayfa <b>https</b>, Deneyap ise <b>http</b>.<br>iPad/Safari bunu her zaman engeller; Chrome “yerel ağ” izni sorarsa İzin ver’e basın.<br>Çözüm: “Bu cihazın kamerası”nı seçin veya uygulamayı yerel sunucudan açın.'
+      : 'Görüntü alınamadı.<br>Deneyap adresini, aynı Wi-Fi ağında olduğunuzu (2.4 GHz) ve yolu (/stream veya /capture) kontrol edin.');
+    stat('stCam','off','Kamera: hata'); clearHud();
+  };
+  if($('camMode').value==='stream'){
+    cam.src = url;
+    // MJPEG akışında "load" olayı her karede gelmez; görüntü boyutu gelince bağlı say
+    streamPoll = setInterval(()=>{ if(cam.naturalWidth>0) shown(); }, 400);
+  } else {
+    const tick=()=>{ cam.src = url + (url.includes('?')?'&':'?') + 't=' + Date.now(); };
+    tick(); snapTimer=setInterval(tick, 600);
+  }
+}
+
+async function camStart(){
+  camStop(false);
+  wantCam = true;
+  store.set('camSource', $('camSource').value);
+  if($('camSource').value==='device') await startDeviceCam();
+  else startDeneyapCam();
+}
+$('btnCam').onclick = camStart;
+$('btnCamStop').onclick = ()=>camStop(true);
+
+function updateCamUi(){
+  const dev = $('camSource').value==='device';
+  $('deviceCamBox').style.display = dev ? '' : 'none';
+  $('deneyapBox').style.display = dev ? 'none' : '';
+  let h = '';
+  if(IN_FRAME && !CAM_POLICY_OK) h = PREVIEW_MSG;
+  else if(dev && (!HAS_GUM || !SECURE)) h = 'Bu sayfa güvenli bağlantıda açılmadı (http). Cihaz kamerası ve GPS için uygulamayı <b>https://</b> (GitHub Pages) adresinden veya bu bilgisayarda <b>localhost</b> üzerinden açın.';
+  if(!dev && mixedRisk($('camUrl').value.trim() || 'http://x')) h = 'Bu sayfa <b>https</b> üzerinden açık. Deneyap’ın <b>http</b> görüntüsünü iPad/Safari ve Firefox engeller; Chrome “yerel ağ” izni sorabilir. Her cihazda çalışması için “Bu cihazın kamerası”nı kullanın.';
+  showHint('camHint', h);
+  if(!camOK){ $('camMsg').style.display='block'; $('camMsg').innerHTML = camIdleMsg(); }
+}
+$('camSource').onchange = ()=>{ store.set('camSource',$('camSource').value); updateCamUi(); if(camOK || wantCam) camStart(); };
+$('camDevice').onchange = ()=>{ store.set('camDevice',$('camDevice').value); if($('camSource').value==='device' && (camOK || wantCam)) camStart(); };
+$('camUrl').addEventListener('input', updateCamUi);
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible'){
+    if(wantCam && !camOK) camStart();
+    if(camOK) keepAwake(true);
+  }
+});
+updateCamUi();
+listCameras();
+
+/* ---------- Ortak AI / ML Sonuç İşleyici ---------- */
+let lastSensorCm = null;
+function handleAiPayload(data, tag='AI'){
+  const dets = Array.isArray(data.detections) ? data.detections : [];
+  drawHudBoxes(dets);
+
+  if(dets.length){
+    const top = dets[0];
+    $('telObj').textContent = top.label || 'Nesne';
+    $('telDir').textContent = top.clock || 'Saat 12';
+    const dTxt = top.dist_m ? top.dist_m+' m' : ('%' + Math.round((top.conf||0.7)*100));
+    $('telDist').textContent = dTxt;
+  } else {
+    $('telObj').textContent = 'Temiz';
+    $('telDir').textContent = '—';
+    $('telDist').textContent = lastSensorCm ? (Math.round(lastSensorCm)/100).toFixed(1)+' m' : '—';
+  }
+
+  if(data.alert && data.alert.text){
+    let lvl = data.alert.level || 'warn';
+    if(lastSensorCm !== null && lastSensorCm < 100) lvl = 'crit';
+    raise(lvl, data.alert.text, {tag, cooldown:4200});
+
+    const confPct = Math.round((data.alert.conf ?? 0.8) * 100);
+    const minConf = +$('aiConf').value || 65;
+    const hType = data.alert.autoHazard;
+    if($('autoMapOn').checked && hType && HAZARDS[hType] && (data.alert.mapOk === true || confPct >= minConf) && user){
+      addHazardAuto(user[0], user[1], hType, confPct, tag);
+    }
+  }
+}
+
+function addHazardAuto(lat, lng, type, confPct, tag){
+  const exists = hazards.some(h => h.type===type && dist([lat,lng],[h.lat,h.lng]) < 12);
+  if(exists) return;
+  hazards.push({ lat, lng, type, source:tag+' (%'+confPct+')', ts:new Date().toISOString() });
+  store.set('hazards', hazards);
+  renderHazards();
+  if(routes.length) scoreAndDraw();
+  raise('info', 'Haritaya işlendi: '+HAZARDS[type].t, {tag, cooldown:6000});
+}
+
+/* ---------- 1) Bu Cihazda ML (TensorFlow.js COCO-SSD, GPU/WebGL) ---------- */
+let cocoModel = null, cocoLoading = false, mlLoopToken = 0, corsWarned = false, tfBackend = '';
+let hazStreak = {type:null, n:0};
+const COCO_TR = {
+  person:       {tr:'İnsan',       haz:'kalabalik'},
+  bicycle:      {tr:'Bisiklet',    haz:'arac_gecisi'},
+  car:          {tr:'Araç',        haz:'arac_gecisi'},
+  motorcycle:   {tr:'Motosiklet',  haz:'arac_gecisi'},
+  bus:          {tr:'Otobüs',      haz:'arac_gecisi'},
+  truck:        {tr:'Kamyon',      haz:'arac_gecisi'},
+  dog:          {tr:'Köpek',       haz:'direk'},
+  chair:        {tr:'Sandalye',    haz:'direk'},
+  bench:        {tr:'Bank',        haz:'direk'},
+  suitcase:     {tr:'Valiz / Kutu',haz:'direk'},
+  backpack:     {tr:'Çanta',       haz:'direk'},
+  'potted plant':{tr:'Saksı / Engel',haz:'direk'},
+  'stop sign':  {tr:'Dur Levhası', haz:'direk'},
+  'fire hydrant':{tr:'Yangın Musluğu',haz:'direk'}
+};
+function backendLabel(){ return (tfBackend==='webgl' || tfBackend==='webgpu') ? 'GPU' : (tfBackend ? 'CPU' : ''); }
+
+async function startBrowserMl(){
+  stopLegionAi();
+  corsWarned = false;
+  $('telAi').textContent = 'COCO-SSD';
+  if(!cocoModel && !cocoLoading){
+    cocoLoading = true;
+    stat('stAi','ai-on','ML: model yükleniyor…');
+    $('mlStatusText').textContent = 'Durum: COCO-SSD modeli indiriliyor (ilk açılışta birkaç saniye sürer)…';
+    try{
+      if(typeof tf === 'undefined' || typeof cocoSsd === 'undefined') throw new Error('kütüphane yok');
+      await tf.ready();
+      tfBackend = tf.getBackend();
+      cocoModel = await cocoSsd.load();
+      try{ const warm=document.createElement('canvas'); warm.width=64; warm.height=64; await cocoModel.detect(warm); }catch(e){}
+    }catch(e){
+      $('mlStatusText').textContent = 'Durum: COCO-SSD yüklenemedi (internet bağlantısını kontrol edin).';
+      stat('stAi','off','ML: yükleme hatası');
+      cocoLoading = false;
+      return;
+    }
+    cocoLoading = false;
+  }
+  if($('mlMode').value !== 'browser') return;
+  const hw = backendLabel();
+  $('telAi').textContent = 'COCO-SSD' + (hw ? ' · '+hw : '');
+  stat('stAi','ai-on','ML: COCO-SSD ' + (hw ? '('+hw+')' : 'aktif'));
+  $('mlStatusText').textContent = 'Durum: COCO-SSD bu cihazda çalışıyor' + (hw==='GPU' ? ' — ekran kartı (GPU, '+tfBackend.toUpperCase()+') kullanılıyor.' : hw==='CPU' ? ' — GPU bulunamadı, işlemci (CPU) kullanılıyor; daha yavaş olabilir.' : '.') + (camOK ? '' : ' Kamerayı başlatın.');
+  runBrowserLoop();
+}
+
+function runBrowserLoop(){
+  const token = ++mlLoopToken;
+  const step = async ()=>{
+    if(token !== mlLoopToken) return;
+    if($('mlMode').value==='browser' && cocoModel && camOK && activeMedia && mediaReady() && document.visibilityState==='visible'){
+      const t0 = performance.now();
+      try{
+        const minScore = (+$('aiConf').value || 65) / 100;
+        const preds = await cocoModel.detect(activeMedia, 20, minScore);
+        if(token !== mlLoopToken) return;
+        lastInferMs = performance.now() - t0; mlFrames++;
+        processCocoPreds(preds);
+      }catch(err){
+        if(!corsWarned){
+          corsWarned = true;
+          $('mlStatusText').textContent = 'Uyarı: Tarayıcı güvenliği (CORS) Deneyap görüntüsünü okutmadı. Görüntü görünür ama analiz edilemez. Deneyap koduna "Access-Control-Allow-Origin: *" ekleyin, “Bu cihazın kamerası”nı veya YOLO sunucusu modunu kullanın.';
+          raise('warn','Kamera görüntüsü analiz edilemiyor (CORS)',{cooldown:30000});
+        }
+      }
+    }
+    setTimeout(step, 60);
+  };
+  step();
+}
+
+function processCocoPreds(preds){
+  const [nw, nh] = mediaSize();
+  const mapped = preds.map(p=>{
+    const [bx,by,bw,bh] = p.bbox;
+    const nx = bx/nw, ny = by/nh, nwRel = bw/nw, nhRel = bh/nh;
+    const cxMid = nx + nwRel/2;
+    const clock = cxMid < 0.38 ? 'Saat 11' : (cxMid > 0.62 ? 'Saat 1' : 'Saat 12');
+    const info = COCO_TR[p.class] || {tr:p.class, haz:'direk'};
+    const isClose = nhRel > 0.48;
+    return { cls:p.class, label:info.tr, type:info.haz, conf:p.score, bbox:[nx,ny,nwRel,nhRel], clock, level:isClose?'crit':'warn', area:nwRel*nhRel };
+  });
+  // Önce yakın (kritik), sonra büyük kutular
+  mapped.sort((a,b)=> (a.level===b.level ? b.area-a.area : (a.level==='crit'?-1:1)));
+
+  let alertObj = null;
+  if(mapped.length){
+    const top = mapped[0];
+    const persons = mapped.filter(m=>m.cls==='person').length;
+    let text = `${top.clock} yönünde ${top.label} algılandı${top.level==='crit' ? ', çok yakın!' : ''}`;
+    // Haritaya yalnızca kalıcı ve konumunuzla örtüşen engeller işlenir
+    let cand = top.type;
+    if(top.cls==='person'){
+      cand = persons>=3 ? 'kalabalik' : null;
+      if(persons>=3) text = `${top.clock} yönünde kalabalık, ${persons} kişi`;
+    }
+    if(cand && (top.level==='crit' || cand==='kalabalik')){
+      hazStreak = hazStreak.type===cand ? {type:cand, n:hazStreak.n+1} : {type:cand, n:1};
+    } else hazStreak = {type:null, n:0};
+    alertObj = { level: top.level, text, autoHazard: hazStreak.n>=3 ? cand : null, conf: top.conf };
+  } else {
+    hazStreak = {type:null, n:0};
+  }
+  handleAiPayload({detections: mapped, alert: alertObj}, 'COCO-SSD');
+}
+
+function stopBrowserMl(){ mlLoopToken++; }
+
+
+/* ---------- 1b) Bu Cihazda YOLOE (ONNX Runtime Web) — 33 engel türü + dış hat ---------- */
+const ORT_VER = '1.31.1';
+const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/`;
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+let ortLoading = null, yoloe = null, yoloeLoading = null, yoloeLabels = null, yoloeStreak = {type:null, n:0};
+const YS = 640, YA = YS*YS;
+const lbCanvas = document.createElement('canvas'); lbCanvas.width = lbCanvas.height = YS;
+const lbCtx = lbCanvas.getContext('2d', {willReadFrequently:true});
+const yInput = new Float32Array(3*YA);
+
+function loadScript(src){
+  return new Promise((res, rej)=>{ const s=document.createElement('script'); s.src=src; s.async=true; s.onload=res; s.onerror=()=>rej(new Error('yüklenemedi: '+src)); document.head.appendChild(s); });
+}
+function yoloeSizeChoice(){ const v = $('yoloeSize').value; return v==='auto' ? (IS_MOBILE ? 'n' : 's') : v; }
+function sizeOf(media){
+  if(media instanceof HTMLVideoElement) return [media.videoWidth||0, media.videoHeight||0];
+  if(media instanceof HTMLImageElement) return [media.naturalWidth||0, media.naturalHeight||0];
+  return [media.width||0, media.height||0];
+}
+
+async function loadYoloe(){
+  const size = yoloeSizeChoice();
+  if(yoloe && yoloe.size===size) return yoloe;
+  if(yoloeLoading && yoloeLoading.size===size) return yoloeLoading.promise;
+  const promise = (async ()=>{
+    if(!window.ort){ ortLoading = ortLoading || loadScript(ORT_BASE + 'ort.webgpu.min.js'); await ortLoading; }
+    ort.env.wasm.wasmPaths = ORT_BASE;
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency||2) : 1;
+    if(!yoloeLabels) yoloeLabels = await (await fetch('models/engelsizrota-yoloe-labels.json', {cache:'force-cache'})).json();
+    const url = `models/engelsizrota-yoloe-${size}.onnx`;
+    const forced = new URLSearchParams(location.search).get('ep');  // ör. ?ep=wasm — WebGPU sorunluysa işlemciye zorla
+    const eps = forced ? [forced] : (('gpu' in navigator) ? ['webgpu','wasm'] : ['wasm']);
+    let session = null, ep = '', lastErr = null;
+    for(const e of eps){
+      try{
+        session = await ort.InferenceSession.create(url, {executionProviders:[e], graphOptimizationLevel:'all'});
+        await session.run({[session.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3*YA), [1,3,YS,YS])}); // ısınma
+        ep = e; break;
+      }catch(err){ lastErr = err; session = null; console.warn('YOLOE', e, err); }
+    }
+    if(!session) throw lastErr || new Error('oturum açılamadı');
+    if(yoloe && yoloe.session && yoloe.session.release) try{ yoloe.session.release(); }catch(e){}
+    yoloe = {session, size, ep};
+    return yoloe;
+  })();
+  yoloeLoading = {size, promise};
+  try{ return await promise; } finally { if(yoloeLoading && yoloeLoading.promise===promise) yoloeLoading = null; }
+}
+
+async function startYoloe(){
+  stopLegionAi(); stopBrowserMl(); corsWarned = false;
+  const size = yoloeSizeChoice();
+  $('telAi').textContent = 'YOLOE';
+  if(!(yoloe && yoloe.size===size)){
+    stat('stAi','ai-on','ML: YOLOE yükleniyor…');
+    $('mlStatusText').textContent = `Durum: YOLOE modeli indiriliyor (${size==='n'?'nano ≈11':'small ≈41'} MB + motor ≈5 MB, yalnızca ilk açılışta)…`;
+  }
+  try{ await loadYoloe(); }
+  catch(e){
+    stat('stAi','off','ML: YOLOE hatası');
+    $('mlStatusText').textContent = 'Durum: YOLOE yüklenemedi (' + (e && e.message ? e.message : e) + '). İnterneti kontrol edin veya “COCO-SSD”yi seçin.';
+    return;
+  }
+  if($('mlMode').value !== 'yoloe' || !yoloe) return;
+  const hw = yoloe.ep==='webgpu' ? 'GPU' : 'CPU';
+  $('telAi').textContent = 'YOLOE · ' + hw;
+  stat('stAi','ai-on','ML: YOLOE ('+hw+')');
+  $('mlStatusText').textContent = `Durum: YOLOE (${yoloe.size==='n'?'nano':'small'}, ${yoloeLabels.names.length} engel türü) bu cihazda çalışıyor — ` +
+    (hw==='GPU' ? 'ekran kartı (WebGPU).' : 'işlemci (WASM)' + (yoloe.size==='s' ? '; yavaşsa “Hızlı · nano”yu seçin.' : '.')) + (camOK ? '' : ' Kamerayı başlatın.');
+  runYoloeLoop();
+}
+
+function yLetterbox(media){
+  const [mw, mh] = sizeOf(media);
+  const r = Math.min(YS/mw, YS/mh), nw = Math.round(mw*r), nh = Math.round(mh*r);
+  const px = Math.floor((YS-nw)/2), py = Math.floor((YS-nh)/2);
+  lbCtx.fillStyle = 'rgb(114,114,114)'; lbCtx.fillRect(0,0,YS,YS);
+  lbCtx.drawImage(media, px, py, nw, nh);
+  const d = lbCtx.getImageData(0,0,YS,YS).data; // Deneyap CORS yoksa burada hata verir
+  for(let i=0, j=0; i<YA; i++, j+=4){ yInput[i]=d[j]/255; yInput[YA+i]=d[j+1]/255; yInput[2*YA+i]=d[j+2]/255; }
+  return {r, px, py, mw, mh};
+}
+function yIou(a, b){
+  const x1=Math.max(a[0],b[0]), y1=Math.max(a[1],b[1]), x2=Math.min(a[2],b[2]), y2=Math.min(a[3],b[3]);
+  const inter=Math.max(0,x2-x1)*Math.max(0,y2-y1);
+  return inter/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-inter+1e-9);
+}
+function yMask(protos, data, N, NC, i, b, level){
+  const G = 160, gx1 = Math.max(0, Math.floor(b[0]/4)), gy1 = Math.max(0, Math.floor(b[1]/4));
+  const gx2 = Math.min(G, Math.ceil(b[2]/4)), gy2 = Math.min(G, Math.ceil(b[3]/4));
+  const gw = gx2-gx1, gh = gy2-gy1; if(gw<2 || gh<2) return null;
+  const coef = new Float32Array(32); for(let k=0;k<32;k++) coef[k] = data[(4+NC+k)*N + i];
+  const c = document.createElement('canvas'); c.width = gw; c.height = gh;
+  const cx = c.getContext('2d'), img = cx.createImageData(gw, gh), px = img.data;
+  const col = level==='crit' ? [220,38,38] : [217,119,6];
+  for(let y=0; y<gh; y++) for(let x=0; x<gw; x++){
+    const idx = (gy1+y)*G + (gx1+x); let s = 0;
+    for(let k=0;k<32;k++) s += coef[k]*protos[k*G*G + idx];
+    if(s > 0){ const o=(y*gw+x)*4; px[o]=col[0]; px[o+1]=col[1]; px[o+2]=col[2]; px[o+3]=78; }
+  }
+  cx.putImageData(img, 0, 0);
+  return {canvas:c, box:[gx1*4, gy1*4, gx2*4, gy2*4]};
+}
+function yoloeDecode(out0, out1, lb, conf){
+  const names = yoloeLabels.names, NC = names.length, N = out0.dims[2], data = out0.data, protos = out1.data;
+  const cand = [];
+  for(let i=0; i<N; i++){
+    let best = 0, bc = -1;
+    for(let c=0; c<NC; c++){ const v = data[(4+c)*N + i]; if(v > best){ best = v; bc = c; } }
+    if(best > conf) cand.push([best, bc, i]);
+  }
+  cand.sort((a,b)=>b[0]-a[0]);
+  const keep = [];
+  for(const [s, c, i] of cand){
+    const cx=data[i], cy=data[N+i], w=data[2*N+i], h=data[3*N+i];
+    const b = [cx-w/2, cy-h/2, cx+w/2, cy+h/2];
+    const haz = (yoloeLabels.labels[names[c]]||[])[1];
+    if(keep.some(k => (k.c===c && yIou(k.b,b)>0.5) || (k.haz===haz && yIou(k.b,b)>0.7))) continue;
+    keep.push({s, c, i, b, haz}); if(keep.length >= 20) break;
+  }
+  const toN = (x, y)=>[Math.min(1,Math.max(0,(x-lb.px)/lb.r/lb.mw)), Math.min(1,Math.max(0,(y-lb.py)/lb.r/lb.mh))];
+  const mapped = keep.map((k, idx)=>{
+    const name = names[k.c], [tr, haz] = yoloeLabels.labels[name] || [name, 'direk'];
+    const [nx, ny] = toN(k.b[0], k.b[1]), [nx2, ny2] = toN(k.b[2], k.b[3]);
+    const nw = nx2-nx, nh = ny2-ny, cxm = nx + nw/2;
+    const level = (nh > 0.48 || (ny2 > 0.92 && nw > 0.3)) ? 'crit' : 'warn';
+    const d = { cls:name, label:tr, type:haz, conf:k.s, bbox:[nx,ny,nw,nh],
+      clock: cxm < 0.38 ? 'Saat 11' : (cxm > 0.62 ? 'Saat 1' : 'Saat 12'), level, area:nw*nh };
+    if(idx < 6){
+      const m = yMask(protos, data, N, NC, k.i, k.b, level);
+      if(m){ const [a1,b1] = toN(m.box[0], m.box[1]), [a2,b2] = toN(m.box[2], m.box[3]); d.mask = {canvas:m.canvas, rect:[a1,b1,a2-a1,b2-b1]}; }
+    }
+    return d;
+  });
+  mapped.sort((a,b)=> (a.level===b.level ? b.area-a.area : (a.level==='crit'?-1:1)));
+  return mapped;
+}
+function yoloeAlert(mapped){
+  const quiet = new Set(yoloeLabels.quiet_unless_close || []);
+  const speakable = mapped.filter(d => d.level==='crit' || !quiet.has(d.cls));
+  if(!speakable.length){ yoloeStreak = {type:null, n:0}; return null; }
+  const top = speakable[0], persons = mapped.filter(d => d.cls==='person').length;
+  let text = `${top.clock} yönünde ${top.label} algılandı${top.level==='crit' ? ', çok yakın!' : ''}`;
+  let cand = top.type;
+  if(top.cls==='person'){ cand = persons>=3 ? 'kalabalik' : null; if(persons>=3) text = `${top.clock} yönünde kalabalık, ${persons} kişi`; }
+  if(cand && (top.level==='crit' || ['kalabalik','cukur','basamak','yol_calismasi'].includes(cand))){
+    yoloeStreak = yoloeStreak.type===cand ? {type:cand, n:yoloeStreak.n+1} : {type:cand, n:1};
+  } else yoloeStreak = {type:null, n:0};
+  const ok = yoloeStreak.n >= 3 && top.conf >= 0.35;
+  return { level: top.level, text, autoHazard: ok ? cand : null, conf: top.conf, mapOk: ok };
+}
+async function yoloeDetect(media, conf){
+  const lb = yLetterbox(media);
+  const s = yoloe.session;
+  const out = await s.run({[s.inputNames[0]]: new ort.Tensor('float32', yInput, [1,3,YS,YS])});
+  return yoloeDecode(out[s.outputNames[0]], out[s.outputNames[1]], lb, conf);
+}
+function runYoloeLoop(){
+  const token = ++mlLoopToken;
+  const step = async ()=>{
+    if(token !== mlLoopToken) return;
+    if($('mlMode').value==='yoloe' && yoloe && camOK && activeMedia && mediaReady() && document.visibilityState==='visible'){
+      const t0 = performance.now();
+      try{
+        const conf = Math.min(0.5, Math.max(0.15, ((+$('aiConf').value || 65)/100) * 0.35));
+        const mapped = await yoloeDetect(activeMedia, conf);
+        if(token !== mlLoopToken) return;
+        lastInferMs = performance.now() - t0; mlFrames++;
+        handleAiPayload({detections: mapped, alert: yoloeAlert(mapped)}, 'YOLOE');
+      }catch(err){
+        if(!corsWarned){
+          corsWarned = true;
+          const tainted = err && (err.name==='SecurityError' || /tainted|cross-origin|insecure/i.test(String(err.message||err)));
+          $('mlStatusText').textContent = tainted
+            ? 'Uyarı: Tarayıcı güvenliği (CORS) Deneyap görüntüsünü okutmadı. “Bu cihazın kamerası”nı kullanın veya Deneyap koduna "Access-Control-Allow-Origin: *" ekleyin.'
+            : 'Uyarı: YOLOE çalışırken hata: ' + (err && err.message ? err.message : err);
+          console.warn(err);
+        }
+      }
+    }
+    setTimeout(step, 30);
+  };
+  step();
+}
+
+/* ---------- 2) YOLO sunucusu (YOLOE / YOLOv8, WebSocket) — herhangi bir bilgisayar ---------- */
+let aiWs = null, aiConnected = false, sendTimer = null, legionInfo = null;
+const sendCanvas = document.createElement('canvas');
+
+function defaultWsUrl(){
+  const h = location.hostname;
+  if((location.protocol==='http:' || location.protocol==='https:') && h && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h) && !/github\.io$/i.test(h)){
+    return (IS_HTTPS ? 'wss://' : 'ws://') + h + ':8000/ws';
+  }
+  return 'ws://localhost:8000/ws';
+}
+$('aiWsUrl').value = store.get('aiWsUrl', defaultWsUrl());
+
+function startFrameSender(){
+  clearInterval(sendTimer);
+  sendTimer = setInterval(()=>{
+    if(!$('sendFrames').checked || !aiWs || aiWs.readyState!==1 || !camOK || !activeMedia || !mediaReady()) return;
+    if(aiWs.bufferedAmount > 300000) return; // ağ yavaşsa kare atla
+    const [mw,mh] = mediaSize(); const s = Math.min(1, 640/mw);
+    sendCanvas.width = Math.round(mw*s); sendCanvas.height = Math.round(mh*s);
+    try{
+      sendCanvas.getContext('2d').drawImage(activeMedia, 0, 0, sendCanvas.width, sendCanvas.height);
+      sendCanvas.toBlob(b=>{ if(b && aiWs && aiWs.readyState===1) aiWs.send(b); }, 'image/jpeg', 0.7);
+    }catch(e){}
+  }, 120);
+}
+
+function connectLegionAi(){
+  stopBrowserMl();
+  if(aiWs){ aiWs.close(); aiWs=null; }
+  const url = $('aiWsUrl').value.trim();
+  if(!url) return;
+  store.set(serverUrlKey($('mlMode').value), url);
+  $('telAi').textContent = 'YOLO sunucusu';
+  $('mlStatusText').textContent = 'Durum: YOLO sunucusuna bağlanılıyor ('+url+')…' + (mixedRisk(url) ? ' Uyarı: https sayfadan ws:// bağlantısını iPad/Safari engeller.' : '');
+  try{
+    aiWs = new WebSocket(url);
+    aiWs.__mode = $('mlMode').value;
+    aiWs.onopen = ()=>{
+      aiConnected = true;
+      stat('stAi','ai-on','AI: YOLO sunucusu');
+      $('btnAiConn').textContent = 'Bağlantıyı Kes';
+      $('mlStatusText').textContent = 'Durum: YOLO sunucusu bağlı. Gerçek zamanlı tespitler alınıyor.' + ($('sendFrames').checked ? ' Bu sayfanın kamera kareleri sunucuya gönderiliyor.' : '');
+      raise('info','YOLO sunucusuna bağlanıldı',{tag:'YOLO',cooldown:0});
+      startFrameSender();
+    };
+    aiWs.onmessage = (ev)=>{
+      if(typeof ev.data !== 'string') return;
+      let data; try{ data = JSON.parse(ev.data); }catch(e){ return; }
+      if(data.type === 'hello'){
+        legionInfo = data;
+        const hw = /GPU/.test(data.device||'') ? 'GPU' : 'CPU';
+        const fam = data.kind==='YOLOE' ? 'YOLOE' : (data.kind==='YOLOWorld' ? 'YOLO-World' : 'YOLO');
+        const onPi = /raspberry/i.test(data.host||'');
+        $('telAi').textContent = fam + ' · ' + (onPi ? 'Pi' : hw);
+        stat('stAi','ai-on','AI: '+fam+' ('+(onPi ? 'Raspberry Pi' : hw)+')');
+        $('mlStatusText').textContent = 'Durum: ' + fam + ' (' + (data.model||'') + (data.classes ? ', '+data.classes+' sınıf' : '') + ') çalışıyor — ' + (data.host ? data.host + ' · ' : '') + (data.device||'') + '. ' +
+          (data.source==='browser' ? ($('sendFrames').checked ? 'Bu sayfanın kamera kareleri gönderiliyor.' : 'Kare gönderme kapalı: kutuyu işaretleyin ve kamerayı başlatın.') : 'Sunucu kamerası: ' + data.source);
+        return;
+      }
+      if(data.infer_ms != null){ mlFrames++; lastInferMs = data.infer_ms; }
+      handleAiPayload(data, 'YOLO');
+    };
+    aiWs.onerror = ()=>{
+      stat('stAi','off','AI: sunucu hatası');
+      $('mlStatusText').textContent = mixedRisk(url)
+        ? 'Durum: Bağlantı engellendi — sayfa https, sunucu adresi ws://. Uygulamayı sunucunun kendi adresinden (http://…:8000) açın ya da sunucuya https/wss tüneli kurun.'
+        : 'Durum: YOLO sunucusuna ulaşılamadı. Python sunucusunun (yolo-server) çalıştığını, aynı ağda olduğunuzu ve adresi kontrol edin.';
+    };
+    aiWs.onclose = ()=>{
+      aiConnected = false; clearInterval(sendTimer);
+      $('btnAiConn').textContent = 'Sunucuya Bağlan';
+      if(isServerMode($('mlMode').value)){
+        stat('stAi','off','AI: sunucu kapalı');
+      }
+    };
+  }catch(e){
+    stat('stAi','off','AI: sunucu hatası');
+    $('mlStatusText').textContent = 'Durum: WebSocket adresi geçersiz veya tarayıcı tarafından engellendi.';
+  }
+}
+
+function stopLegionAi(){
+  clearInterval(sendTimer);
+  if(aiWs){ aiWs.close(); aiWs = null; }
+  aiConnected = false;
+  $('btnAiConn').textContent = 'Sunucuya Bağlan';
+}
+
+/* ---------- ML Modu Geçiş Kontrolü ---------- */
+function isServerMode(m){ return m === 'legion' || m === 'pi'; }
+function serverUrlKey(m){ return m === 'pi' ? 'aiWsUrlPi' : 'aiWsUrl'; }
+function applyMlMode(){
+  const m = $('mlMode').value;
+  store.set('mlMode', m);
+  $('legionBox').style.display = isServerMode(m) ? 'block' : 'none';
+  $('yoloeBox').style.display = (m === 'yoloe') ? 'block' : 'none';
+  lastDets = []; redrawHud();
+  if(m === 'off'){
+    stopBrowserMl();
+    stopLegionAi();
+    stat('stAi','off','ML / AI: kapalı');
+    $('telAi').textContent = 'Kapalı';
+    $('mlStatusText').textContent = 'Durum: ML motoru kapalı.';
+  } else if(m === 'browser'){
+    startBrowserMl();
+  } else if(m === 'yoloe'){
+    startYoloe();
+  } else if(isServerMode(m)){
+    stopBrowserMl();
+    if(aiWs && aiWs.__mode && aiWs.__mode !== m) stopLegionAi();  // bilgisayar ↔ Pi geçişinde eski bağlantıyı kapat
+    $('aiWsUrl').value = store.get(serverUrlKey(m), m==='pi' ? 'ws://raspberrypi.local:8000/ws' : defaultWsUrl());
+    if(!aiConnected){
+      stat('stAi','off', m==='pi' ? 'AI: Raspberry Pi bekleniyor' : 'AI: sunucu bekleniyor');
+      $('telAi').textContent = m==='pi' ? 'Raspberry Pi' : 'YOLO sunucusu';
+      $('mlStatusText').textContent = m==='pi'
+        ? 'Durum: Raspberry Pi seçildi. Pi’de yolo-server/baslat-raspberrypi.sh dosyasını çalıştırın; adres varsayılan olarak raspberrypi.local (Pi’nin adı farklıysa değiştirin), sonra “Sunucuya Bağlan”a basın.'
+        : 'Durum: YOLO sunucusu seçildi. Bu bilgisayarda yolo-server’ı çalıştırıp “Sunucuya Bağlan”a basın.';
+    }
+  }
+}
+$('mlMode').onchange = applyMlMode;
+$('yoloeSize').onchange = ()=>{ store.set('yoloeSize', $('yoloeSize').value); if($('mlMode').value==='yoloe') startYoloe(); };
+$('btnAiConn').onclick = ()=>{ if(aiConnected && aiWs){ aiWs.close(); } else { connectLegionAi(); } };
+$('aiConf').onchange = ()=>store.set('aiConf', +$('aiConf').value);
+$('autoMapOn').onchange = ()=>store.set('autoMapOn', $('autoMapOn').checked);
+$('sendFrames').onchange = ()=>{ store.set('sendFrames', $('sendFrames').checked); if(aiConnected) startFrameSender(); };
+
+// Örnek HUD Testi
+$('btnAiSim').onclick = ()=>{
+  const samples = [
+    {
+      detections:[{label:'Yüksek Basamak',type:'basamak',conf:0.93,bbox:[0.28,0.54,0.44,0.36],dist_m:1.4,clock:'Saat 12',level:'crit'}],
+      alert:{level:'crit',text:'Saat 12 yönünde 1.4 metre ileride yüksek basamak tespit edildi, durun',autoHazard:'basamak',conf:0.93}
+    },
+    {
+      detections:[{label:'Zemin Çukuru',type:'cukur',conf:0.88,bbox:[0.18,0.60,0.32,0.28],dist_m:2.1,clock:'Saat 11',level:'warn'}],
+      alert:{level:'warn',text:'Saat 11 yönünde 2.1 metre ileride zemin çukuru var, sağa yönelin',autoHazard:'cukur',conf:0.88}
+    },
+    {
+      detections:[{label:'Yol Çalışması',type:'yol_calismasi',conf:0.95,bbox:[0.42,0.46,0.46,0.44],dist_m:2.8,clock:'Saat 1',level:'crit'}],
+      alert:{level:'crit',text:'Saat 1 yönünde yol çalışması bariyeri var, alternatif rota hesaplanıyor',autoHazard:'yol_calismasi',conf:0.95}
+    }
+  ];
+  handleAiPayload(samples[Math.floor(Math.random()*samples.length)], 'TEST');
+};
+
+/* ---------- Mesafe Sensörü (Sensör Füzyonu) ---------- */
+let sensTimer=null;
+$('btnSens').onclick=()=>{
+  if(sensTimer){ clearInterval(sensTimer); sensTimer=null; lastSensorCm=null; $('btnSens').textContent='Sensörü dinle'; stat('stSens','off','Sensör: yok'); showHint('sensHint',''); return; }
+  let u=$('sensUrl').value.trim(); if(!u) return;
+  if(!/^https?:\/\//i.test(u)) u = 'http://'+u;
+  $('sensUrl').value=u; store.set('sensUrl',u);
+  showHint('sensHint', mixedRisk(u) ? 'Bu sayfa https; sensörün http adresini iPad/Safari engeller. Sensörü yerel sunucudan açılan sayfada kullanın.' : '');
+  $('btnSens').textContent='Sensörü durdur';
+  sensTimer=setInterval(async()=>{
+    try{
+      const r=await fetch(u,{cache:'no-store'}); const t=await r.text(); let cm;
+      try{ const j=JSON.parse(t); cm = typeof j==='number'? j : (j.cm ?? j.distance ?? j.mesafe); }catch(e){ cm=parseFloat(t); }
+      if(!isFinite(cm)) throw 0;
+      lastSensorCm = cm;
+      stat('stSens','on','Sensör: '+Math.round(cm)+' cm');
+      $('telDist').textContent = (Math.round(cm)/100).toFixed(2)+' m';
+      if(cm<100) raise('crit','Çok yakın engel, '+Math.round(cm)+' santimetre',{cooldown:2500});
+      else if(cm<200) raise('warn','Engel yaklaşıyor, '+Math.round(cm/10)/10+' metre',{cooldown:4000});
+    }catch(e){ lastSensorCm=null; stat('stSens','off','Sensör: hata'); }
+  }, 600);
+};
+
+/* ---------- Harita & Rota Motoru ---------- */
+const map = L.map('map').setView(store.get('center',[39.8468,33.5153]), 15);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
+const icon = (e)=>L.divIcon({className:'',html:'<div class="emoji-icon">'+e+'</div>',iconSize:[26,26],iconAnchor:[13,22]});
+let mode=null, start=null, end=null, user=null;
+let mStart=null, mEnd=null, mUser=null;
+let hazards = store.get('hazards', []);
+let hazMarkers = [];
+let routes=[], sel=0, routeLayers=[];
+let steps=[], stepSpoken=new Set();
+
+function renderHazards(){
+  hazMarkers.forEach(m=>m.remove()); hazMarkers=[];
+  hazards.forEach((h,i)=>{
+    const info = HAZARDS[h.type] || {e:'⚠️', t:h.type};
+    const m=L.marker([h.lat,h.lng],{icon:icon(info.e),title:info.t}).addTo(map);
+    const srcTag = h.source ? '<br><small style="color:#475569">Kaynak: '+h.source+'</small>' : '';
+    m.bindPopup('<b>'+info.t+'</b>'+srcTag+'<br><button style="margin-top:6px;padding:4px 8px" onclick="delHazard('+i+')">Sil</button>');
+    hazMarkers.push(m);
+  });
+}
+window.delHazard=i=>{ hazards.splice(i,1); store.set('hazards',hazards); renderHazards(); map.closePopup(); if(routes.length) scoreAndDraw(); };
+$('btnClearHaz').onclick=()=>{ if(!hazards.length) return; hazards=[]; store.set('hazards',hazards); renderHazards(); if(routes.length) scoreAndDraw(); raise('info','Tüm engel işaretleri temizlendi',{cooldown:0}); };
+renderHazards();
+
+function setMode(m){
+  mode = (mode===m)? null : m;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
+  const t={start:'Haritada başlangıç noktasına dokunun.',end:'Haritada hedef noktaya dokunun.',hazard:'Engelin yerine dokunun.',sim:'Test için mevcut konumunuzu haritadan seçin.'};
+  $('mapHint').textContent = mode? t[mode] : 'Başlangıç ve hedefi seçip “Rotayı hesapla”ya basın.';
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+
+function setStart(ll){ start=ll; mStart&&mStart.remove(); mStart=L.marker(ll,{icon:icon('📍')}).addTo(map); }
+function setEnd(ll){ end=ll; mEnd&&mEnd.remove(); mEnd=L.marker(ll,{icon:icon('🏁')}).addTo(map); }
+function setUser(ll){ user=ll; mUser&&mUser.remove(); mUser=L.marker(ll,{icon:icon('🧍'),zIndexOffset:900}).addTo(map); stat('stGps','on','Konum: var'); onPosition(ll); }
+
+map.on('click',e=>{
+  const ll=[e.latlng.lat,e.latlng.lng];
+  if(mode==='start'){ setStart(ll); setMode('start'); }
+  else if(mode==='end'){ setEnd(ll); setMode('end'); }
+  else if(mode==='hazard'){ hazards.push({lat:ll[0],lng:ll[1],type:$('hazType').value,source:'Kullanıcı',ts:new Date().toISOString()}); store.set('hazards',hazards); renderHazards(); if(routes.length) scoreAndDraw(); }
+  else if(mode==='sim'){ setUser(ll); }
+});
+map.on('moveend',()=>{ const c=map.getCenter(); store.set('center',[c.lat,c.lng]); });
+
+function gpsUnavailableMsg(){
+  return SECURE ? 'Konum izni verilmedi' : 'Konum için sayfa https:// (GitHub Pages) ile açılmalı; şimdilik “Konumu elle koy”u kullanın';
+}
+$('btnLoc').onclick=()=>{
+  if(!navigator.geolocation) return raise('warn','Bu cihazda konum desteklenmiyor');
+  navigator.geolocation.getCurrentPosition(p=>{
+    const ll=[p.coords.latitude,p.coords.longitude]; setStart(ll); setUser(ll); map.setView(ll,17);
+  }, ()=>raise('warn',gpsUnavailableMsg()), {enableHighAccuracy:true,timeout:10000});
+};
+
+$('btnExportReport').onclick=()=>{
+  const geojson = {
+    type: 'FeatureCollection',
+    generatedAt: new Date().toISOString(),
+    system: 'EngelsizRota - Browser ML + YOLO server + AR HUD',
+    features: hazards.map((h, idx)=>({
+      type: 'Feature',
+      id: idx+1,
+      geometry: { type: 'Point', coordinates: [h.lng, h.lat] },
+      properties: {
+        type: h.type,
+        label: (HAZARDS[h.type]||{}).t || h.type,
+        source: h.source || 'Kullanıcı',
+        timestamp: h.ts || new Date().toISOString()
+      }
+    }))
+  };
+  const blob = new Blob([JSON.stringify(geojson, null, 2)], {type:'application/geo+json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'engelsizrota-engel-raporu.geojson';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+  raise('info', hazards.length + ' engel kaydı GeoJSON raporu olarak indirildi', {cooldown:0});
+};
+
+/* Geometri */
+function proj(lat0){ const k=Math.cos(lat0*Math.PI/180); return (lat,lng)=>[lng*111320*k, lat*110540]; }
+function distPointToLine(pt, coords){
+  const P=proj(pt[0]), p=P(pt[0],pt[1]); let best=Infinity;
+  for(let i=0;i<coords.length-1;i++){
+    const a=P(coords[i][1],coords[i][0]), b=P(coords[i+1][1],coords[i+1][0]);
+    const dx=b[0]-a[0], dy=b[1]-a[1], l2=dx*dx+dy*dy;
+    let t = l2? ((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2 : 0; t=Math.max(0,Math.min(1,t));
+    const d=Math.hypot(p[0]-(a[0]+t*dx), p[1]-(a[1]+t*dy)); if(d<best) best=d;
+  }
+  return best;
+}
+function dist(a,b){ const P=proj(a[0]); const p=P(a[0],a[1]), q=P(b[0],b[1]); return Math.hypot(p[0]-q[0],p[1]-q[1]); }
+const fmtDist=m=> m>=1000? (m/1000).toFixed(2)+' km' : Math.round(m)+' m';
+const fmtTime=s=>{ const m=Math.round(s/60); return m<60? m+' dk' : Math.floor(m/60)+' sa '+(m%60)+' dk'; };
+
+/* Rota */
+$('btnRoute').onclick=async()=>{
+  if(!start||!end) return raise('info','Önce başlangıç ve hedefi seçin',{cooldown:0});
+  $('mapHint').textContent='Rota hesaplanıyor…';
+  const url='https://routing.openstreetmap.de/routed-foot/route/v1/foot/'+start[1]+','+start[0]+';'+end[1]+','+end[0]+'?overview=full&geometries=geojson&steps=true&alternatives=true';
+  try{
+    const r=await fetch(url); const j=await r.json();
+    if(j.code!=='Ok') throw new Error(j.code);
+    routes=j.routes; scoreAndDraw();
+    $('mapHint').textContent='Rota hazır. Koyu mavi çizgi engel cezasına göre en uygun yoldur.';
+    announceRoute();
+  }catch(e){
+    $('mapHint').textContent='Rota alınamadı. İnternet bağlantısını kontrol edin ya da noktaları yürünebilir yollara yakın seçin.';
+  }
+};
+function announceRoute(){
+  const rt=routes[sel]; if(!rt) return;
+  let msg='Rota hazır, toplam '+fmtDist(rt.distance)+', yaklaşık '+fmtTime(rt.duration)+'. ';
+  if(rt._haz.length){
+    const c={}; rt._haz.forEach(h=>{ c[h.type]=(c[h.type]||0)+1; });
+    msg+='Bu rotada '+rt._haz.length+' engel var: '+Object.entries(c).map(([t,n])=>n+' '+(HAZARDS[t]||{t:t}).t).join(', ')+'.';
+    raise('warn',msg,{cooldown:0});
+  } else {
+    msg+='Bu rotada işaretli engel yok.';
+    raise('info',msg,{cooldown:0});
+  }
+}
+function hazardsOnRoute(rt){ return hazards.filter(h=>distPointToLine([h.lat,h.lng], rt.geometry.coordinates) <= 20); }
+function scoreAndDraw(){
+  const pen=+$('penalty').value;
+  routes.forEach(r=>{ r._haz=hazardsOnRoute(r); r._score=r.duration + r._haz.length*pen; });
+  const order=routes.map((r,i)=>i).sort((a,b)=>routes[a]._score-routes[b]._score);
+  routes.forEach((r,i)=>r._best = (i===order[0]));
+  sel=order[0]; draw();
+}
+function draw(){
+  routeLayers.forEach(l=>l.remove()); routeLayers=[];
+  routes.forEach((r,i)=>{ if(i===sel) return;
+    const l=L.geoJSON(r.geometry,{style:{color:'#64748b',weight:5,opacity:.75,dashArray:'6 8'}}).addTo(map);
+    l.on('click',()=>{ sel=i; draw(); }); routeLayers.push(l); });
+  const main=L.geoJSON(routes[sel].geometry,{style:{color:'#0284c7',weight:7,opacity:.95}}).addTo(map);
+  routeLayers.push(main); map.fitBounds(main.getBounds(),{padding:[30,30]});
+  $('routes').innerHTML='';
+  routes.forEach((r,i)=>{
+    const d=document.createElement('div'); d.className='rcard'+(i===sel?' sel':''); d.tabIndex=0;
+    d.innerHTML='<b>'+fmtTime(r.duration)+'</b> · '+fmtDist(r.distance)+'<br><span style="color:'+(r._haz.length?'#b45309':'#15803d')+';font-weight:600">'+(r._haz.length? r._haz.length+' engel noktası' : 'Engel işaretsiz')+'</span>'+(r._best?'<br><small style="color:#0284c7;font-weight:700">★ Önerilen Rota</small>':'');
+    d.onclick=()=>{ sel=i; draw(); announceRoute(); }; d.onkeydown=e=>{ if(e.key==='Enter') d.click(); };
+    $('routes').appendChild(d);
+  });
+  buildSteps();
+}
+const MOD={left:'sola',right:'sağa','slight left':'hafif sola','slight right':'hafif sağa','sharp left':'keskin sola','sharp right':'keskin sağa',straight:'düz','uturn':'geri'};
+function stepText(s){
+  const m=s.maneuver, name=s.name? ' ('+s.name+')':'', mod=MOD[m.modifier]||'';
+  switch(m.type){
+    case 'depart': return 'Yürümeye başlayın'+name;
+    case 'arrive': return 'Hedefe ulaştınız';
+    case 'roundabout': case 'rotary': return 'Kavşaktan devam edin'+name;
+    case 'turn': case 'end of road': case 'fork': case 'off ramp': return mod+' dönün'+name;
+    default: return mod? mod+' devam edin'+name : 'Düz devam edin'+name;
+  }
+}
+function buildSteps(){
+  steps=[]; stepSpoken=new Set(); $('steps').innerHTML='';
+  routes[sel].legs.forEach(l=>l.steps.forEach(s=>steps.push({txt:stepText(s), dist:s.distance, at:[s.maneuver.location[1],s.maneuver.location[0]]})));
+  steps.forEach((s,i)=>{ const li=document.createElement('li'); li.id='st'+i; li.textContent=s.txt+(s.dist>0?' — '+fmtDist(s.dist):''); $('steps').appendChild(li); });
+  if(routes[sel]._haz.length){
+    const li=document.createElement('li'); li.style.color='#b45309'; li.style.fontWeight='700'; li.style.listStyle='none'; li.style.marginLeft='-22px';
+    li.textContent='⚠️ Bu rotada: '+routes[sel]._haz.map(h=>(HAZARDS[h.type]||{t:h.type}).t).join(', ');
+    $('steps').prepend(li);
+  }
+}
+$('penalty').onchange=()=>{ if(routes.length) scoreAndDraw(); };
+
+/* Konum takibi */
+let watchId=null;
+function onPosition(ll){
+  if(!routes.length) return;
+  const rt=routes[sel];
+  hazards.forEach(h=>{
+    const d=dist(ll,[h.lat,h.lng]); const t=(HAZARDS[h.type]||{t:h.type}).t;
+    if(d<=12) raise('crit','Dikkat, '+t+' çok yakın',{cooldown:8000});
+    else if(d<=30) raise('warn',Math.round(d)+' metre ileride '+t,{cooldown:20000});
+  });
+  if(distPointToLine(ll, rt.geometry.coordinates)>40) raise('warn','Rotadan saptınız',{cooldown:15000});
+  steps.forEach((s,i)=>{
+    if(!stepSpoken.has(i) && dist(ll,s.at)<=20){
+      stepSpoken.add(i);
+      document.querySelectorAll('#steps li').forEach(e=>e.classList.remove('cur'));
+      const el=$('st'+i); el&&el.classList.add('cur');
+      raise('info',s.txt,{cooldown:0});
+    }
+  });
+}
+$('btnTrack').onclick=()=>{
+  if(watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null; $('btnTrack').textContent='▶ Yürüyüşü takip et'; return; }
+  if(!navigator.geolocation) return raise('warn','Bu cihazda konum desteklenmiyor');
+  watchId=navigator.geolocation.watchPosition(p=>{ setUser([p.coords.latitude,p.coords.longitude]); },
+    ()=>{ stat('stGps','off','Konum: hata'); raise('warn',gpsUnavailableMsg()); },
+    {enableHighAccuracy:true,maximumAge:2000});
+  $('btnTrack').textContent='■ Takibi durdur';
+};
+
+/* QR kodu: sunumda tek tıkla tam ekran */
+$('btnQr').onclick = ()=>{ $('qrOverlay').hidden = false; };
+$('qrOverlay').onclick = ()=>{ $('qrOverlay').hidden = true; };
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') $('qrOverlay').hidden = true; });
+
+applyGlassesMode();
+applyMlMode();
+</script>
+</body>
+</html>
