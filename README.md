@@ -23,6 +23,8 @@ Uygulamadaki **📱 QR** düğmesi kodu tam ekran gösterir.
      direk, araç, insan… Sunucu gerekmez; model bir kez iner (telefon/tablet: nano ≈11 MB, bilgisayar: small ≈41 MB).
    - **Bu cihazda · COCO-SSD** — en hafif yedek (80 günlük nesne), eski telefonlar için.
    - **YOLO sunucusu · bu bilgisayar / dizüstü** — aynı YOLOE modeli bir bilgisayarın GPU'sunda (`yolo-server/`); canlı demo için en hızlısı.
+   - **YOLO sunucusu · Füzyon (YOLOE + YOLOv8 · WBF) · deneysel** — yalnızca bu ikiz sürümde. Aynı sunucu, aynı kareyi
+     hem YOLOE'ye hem YOLOv8'e verir ve kutuları Weighted Boxes Fusion ile birleştirir (aşağıya bakın).
    - **YOLO sunucusu · Raspberry Pi** — sunucu Pi'de (`baslat-raspberrypi.sh`), adres `raspberrypi.local`.
 4. **▶ Kamerayı başlat** → kamera ve konum iznine **İzin ver**.
 
@@ -35,6 +37,16 @@ WebGPU sorun çıkarırsa adresin sonuna `?ep=wasm` ekleyerek işlemciye zorlaya
 - Haritada engel işaretleme ve engelden kaçınan rota (OSRM + Leaflet)
 - Lenovo Legion Glasses için Gözlük HUD modu
 - GeoJSON engel raporu
+
+## Füzyon (deneysel): YOLOE + YOLOv8 · Weighted Boxes Fusion
+Sunucu ilk açılışta GPU varsa `yolov8s.pt`'yi (~22 MB, bir kez internet) arka planda hazırlar. Sayfada **Füzyon** seçilince:
+- **İki modelin de tanıdığı türler** (insan, araç, bisiklet, köpek, bank, trafik ışığı…): aynı nesnenin kutuları güvene göre
+  ağırlıklı ortalanır (WBF, IoU 0.55). Kutuda **“2 model”** yazar. Yalnızca bir modelin gördüğü kutu kaybolmaz, güveni düşmez.
+- **Yalnızca YOLOE'nin tanıdıkları** (merdiven, bordür, çukur, koni, bariyer…) olduğu gibi geçer.
+- **Yalnızca YOLOv8'in tanıdıkları** (çanta, valiz, saksı, şemsiye, kedi…) listeye eklenir (`v8` etiketi).
+
+Füzyon seçili değilken sunucu asıl sürümle birebir aynı sonucu verir. Bağlantı kopmadan YOLOE ↔ Füzyon arasında geçilebilir.
+Asıl sürümün sunucusuna bağlanırsanız sayfa “bu sunucu füzyonu desteklemiyor” der ve YOLOE ile devam eder.
 
 ## YOLO sunucusu: 33 engel türü + dış hat (isteğe bağlı)
 Daha güçlü tespit için `yolo-server/` klasöründeki sunucuyu herhangi bir bilgisayarda çalıştırın

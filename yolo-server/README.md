@@ -63,6 +63,20 @@ Listeyi değiştirmek için `server.py` içindeki `OBSTACLES` sözlüğüne İng
 
 Adresler: `/` uygulama · `/ws` WebSocket · `/health` durum · `/stream`, `/capture` sunucu kamerası (yalnızca `--source` ile).
 
+## Füzyon (deneysel, yalnızca ikiz sürüm)
+Sayfada **YOLO sunucusu · Füzyon (YOLOE + YOLOv8 · WBF)** seçilince her kare iki modelden geçer ve kutular
+Weighted Boxes Fusion (Solovyev vd., 2021; eşit ağırlık, `conf_type='max'`, IoU 0.55) ile birleştirilir.
+Ek paket gerekmez (WBF sunucunun içinde; `ensemble_boxes` kütüphanesiyle aynı sonucu verdiği test edildi).
+
+| Seçenek | Varsayılan | Açıklama |
+|---|---|---|
+| `--fusion-model` | `yolov8s.pt` | ikinci model (COCO); `yolov8m.pt` daha doğru, daha yavaş |
+| `--fusion-conf` | `0.35` | ikinci modelin tespit eşiği |
+| `--fusion-iou` | `0.55` | WBF eşleştirme eşiği |
+| `--fusion-preload` | kapalı | CPU'da da ikinci modeli açılışta yükle (GPU'da zaten otomatik) |
+
+**Sunumdan önceki gece:** sunucuyu internet varken bir kez çalıştırın; `yolov8s.pt` bu klasöre iner ve sonra internetsiz çalışır.
+
 ## Raspberry Pi
 Aynı sunucu Raspberry Pi'de (Pi 5 önerilir, 64-bit Raspberry Pi OS) çalışır; GPU olmadığı için hafif **nano ONNX**
 modelini kullanır (`../models/engelsizrota-yoloe-n.onnx`, internetsiz):

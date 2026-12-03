@@ -201,7 +201,7 @@
       </div>
 
       <details open>
-        <summary>🧠 Yapay Zeka &amp; ML Kaynağı (Cihaz GPU'sunda COCO-SSD · YOLO sunucusunda YOLOE / YOLOv8)</summary>
+        <summary>🧠 Yapay Zeka &amp; ML Kaynağı (Cihaz GPU'sunda COCO-SSD · YOLO sunucusunda YOLOE / YOLOv8 · Füzyon)</summary>
         <div class="grid2" style="margin-top:6px">
           <div>
             <label for="mlMode">Aktif ML / AI Motoru</label>
@@ -210,6 +210,7 @@
               <option value="yoloe">Bu cihazda · YOLOE (33 engel türü + dış hat)</option>
               <option value="browser">Bu cihazda · COCO-SSD (80 günlük nesne, en hafif)</option>
               <option value="legion">YOLO sunucusu · bu bilgisayar / dizüstü</option>
+              <option value="fusion">YOLO sunucusu · Füzyon (YOLOE + YOLOv8 · WBF) · deneysel</option>
               <option value="pi">YOLO sunucusu · Raspberry Pi</option>
             </select>
           </div>
@@ -326,9 +327,12 @@
 <script>
 /* ---------- Yardımcılar & Depolama ---------- */
 const $ = id => document.getElementById(id);
+// İkiz sürüm: asıl sürümle aynı alan adında (github.io) çalıştığı için ayarlar ayrı bir önekle saklanır,
+// böylece buradaki seçimler (ör. "Füzyon") asıl sürümün ayarlarını asla değiştirmez.
+const STORE_PREFIX = 'wbf:';
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v===null? d : JSON.parse(v);}catch(e){return d} },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  get(k, d){ try{ const v = localStorage.getItem(STORE_PREFIX+k); return v===null? d : JSON.parse(v);}catch(e){return d} },
+  set(k, v){ try{ localStorage.setItem(STORE_PREFIX+k, JSON.stringify(v)); }catch(e){} }
 };
 const HAZARDS = {
   basamak:{e:'🪜', t:'Basamak / merdiven'},
@@ -543,7 +547,8 @@ function drawHudBoxes(detections=[]){
     hctx.strokeStyle = color;
     hctx.lineWidth = 3*dpr;
     hctx.strokeRect(x,y,w,h);
-    const lbl = `${d.label || 'Nesne'} %${Math.round((d.conf||0.8)*100)}${d.dist_m ? ' · '+d.dist_m+'m' : ''}`;
+    const srcTag = d.src ? (d.src.includes('+') ? ' · 2 model' : (d.src==='YOLOv8' ? ' · v8' : '')) : '';
+    const lbl = `${d.label || 'Nesne'} %${Math.round((d.conf||0.8)*100)}${srcTag}${d.dist_m ? ' · '+d.dist_m+'m' : ''}`;
     hctx.font = `bold ${14*dpr}px system-ui, sans-serif`;
     const tw = hctx.measureText(lbl).width + 12*dpr, th = 24*dpr;
     const ly = Math.max(0, y-th);
@@ -566,7 +571,7 @@ setInterval(()=>{
   }
   const mm = $('mlMode').value;
   const mlOn = (mm==='browser' && cocoModel && camOK) || (mm==='yoloe' && yoloe && camOK) || (isServerMode(mm) && aiConnected);
-  const ml = mlOn ? ` · ${isServerMode(mm)?'YOLO':(mm==='yoloe'?'YOLOE':'ML')} ${mlFrames}/sn${lastInferMs? ' ('+Math.round(lastInferMs)+' ms)':''}` : '';
+  const ml = mlOn ? ` · ${isServerMode(mm)?(mm==='fusion'?'Füzyon':'YOLO'):(mm==='yoloe'?'YOLOE':'ML')} ${mlFrames}/sn${lastInferMs? ' ('+Math.round(lastInferMs)+' ms)':''}` : '';
   $('fpsBadge').textContent = 'Kamera ' + camTxt + ml;
   camFrames = 0; mlFrames = 0;
 }, 1000);
@@ -1094,7 +1099,23 @@ function runYoloeLoop(){
 }
 
 /* ---------- 2) YOLO sunucusu (YOLOE / YOLOv8, WebSocket) — herhangi bir bilgisayar ---------- */
-let aiWs = null, aiConnected = false, sendTimer = null, legionInfo = null;
+let aiWs = null, aiConnected = false, sendTimer = null, legionInfo = null, fusionInfo = null, lastFusion = null;
+let baseStatusText = '', baseAiText = '', baseTelText = '';
+// Füzyon durumu: sunucu destekliyor mu, YOLOv8 yükleniyor mu / hazır mı
+function showServerStatus(){
+  if(!legionInfo) return;
+  const el = $('mlStatusText');
+  if($('mlMode').value !== 'fusion'){ el.textContent = baseStatusText; stat('stAi','ai-on', baseAiText); $('telAi').textContent = baseTelText; return; }
+  const st = (fusionInfo||{}).state, mdl = (fusionInfo||{}).model || 'yolov8s.pt';
+  const f = (!legionInfo.fusion && !fusionInfo)
+    ? 'bu sunucu füzyonu desteklemiyor — ikiz sürümün (engelsizrota-wbf) yolo-server’ını çalıştırın. Şimdilik yalnızca YOLOE.'
+    : st==='ready' ? 'YOLOE + ' + mdl + ' birlikte çalışıyor (WBF). Kutudaki “2 model” = iki model de gördü.'
+    : st==='error' ? mdl + ' yüklenemedi (ilk sefer internet gerekir). Şimdilik yalnızca YOLOE. ' + ((fusionInfo||{}).error||'')
+    : mdl + ' yükleniyor… (ilk sefer ~22 MB iner) — bu sırada yalnızca YOLOE.';
+  el.textContent = baseStatusText + ' ⧉ Füzyon: ' + f;
+  stat('stAi','ai-on', baseAiText + (st==='ready' ? ' + YOLOv8 (WBF)' : ''));
+  $('telAi').textContent = st==='ready' ? 'Füzyon · ' + baseTelText.split(' · ').pop() : baseTelText;
+}
 const sendCanvas = document.createElement('canvas');
 
 function defaultWsUrl(){
@@ -1137,13 +1158,15 @@ function connectLegionAi(){
       $('btnAiConn').textContent = 'Bağlantıyı Kes';
       $('mlStatusText').textContent = 'Durum: YOLO sunucusu bağlı. Gerçek zamanlı tespitler alınıyor.' + ($('sendFrames').checked ? ' Bu sayfanın kamera kareleri sunucuya gönderiliyor.' : '');
       raise('info','YOLO sunucusuna bağlanıldı',{tag:'YOLO',cooldown:0});
+      sendServerMode();
       startFrameSender();
     };
     aiWs.onmessage = (ev)=>{
       if(typeof ev.data !== 'string') return;
       let data; try{ data = JSON.parse(ev.data); }catch(e){ return; }
+      if(data.type === 'fusion'){ fusionInfo = data; showServerStatus(); return; }
       if(data.type === 'hello'){
-        legionInfo = data;
+        legionInfo = data; fusionInfo = data.fusion || null;
         const hw = /GPU/.test(data.device||'') ? 'GPU' : 'CPU';
         const fam = data.kind==='YOLOE' ? 'YOLOE' : (data.kind==='YOLOWorld' ? 'YOLO-World' : 'YOLO');
         const onPi = /raspberry/i.test(data.host||'');
@@ -1151,10 +1174,13 @@ function connectLegionAi(){
         stat('stAi','ai-on','AI: '+fam+' ('+(onPi ? 'Raspberry Pi' : hw)+')');
         $('mlStatusText').textContent = 'Durum: ' + fam + ' (' + (data.model||'') + (data.classes ? ', '+data.classes+' sınıf' : '') + ') çalışıyor — ' + (data.host ? data.host + ' · ' : '') + (data.device||'') + '. ' +
           (data.source==='browser' ? ($('sendFrames').checked ? 'Bu sayfanın kamera kareleri gönderiliyor.' : 'Kare gönderme kapalı: kutuyu işaretleyin ve kamerayı başlatın.') : 'Sunucu kamerası: ' + data.source);
+        baseStatusText = $('mlStatusText').textContent; baseAiText = $('stAi').textContent; baseTelText = $('telAi').textContent;
+        showServerStatus();
         return;
       }
+      if(data.fusion && $('mlMode').value==='fusion'){ lastFusion = data.fusion; }
       if(data.infer_ms != null){ mlFrames++; lastInferMs = data.infer_ms; }
-      handleAiPayload(data, 'YOLO');
+      handleAiPayload(data, $('mlMode').value==='fusion' && data.fusion && data.fusion.state==='ready' ? 'Füzyon' : 'YOLO');
     };
     aiWs.onerror = ()=>{
       stat('stAi','off','AI: sunucu hatası');
@@ -1183,7 +1209,12 @@ function stopLegionAi(){
 }
 
 /* ---------- ML Modu Geçiş Kontrolü ---------- */
-function isServerMode(m){ return m === 'legion' || m === 'pi'; }
+function isServerMode(m){ return m === 'legion' || m === 'pi' || m === 'fusion'; }
+// Aynı bilgisayardaki sunucu: tek model (YOLOE) ↔ füzyon geçişi bağlantıyı koparmadan yapılır
+function sendServerMode(){
+  if(aiWs && aiWs.readyState===1){ try{ aiWs.send(JSON.stringify({type:'mode', mode: $('mlMode').value==='fusion' ? 'fusion' : 'single'})); }catch(e){} }
+  if(aiWs) aiWs.__mode = $('mlMode').value;
+}
 function serverUrlKey(m){ return m === 'pi' ? 'aiWsUrlPi' : 'aiWsUrl'; }
 function applyMlMode(){
   const m = $('mlMode').value;
@@ -1203,13 +1234,19 @@ function applyMlMode(){
     startYoloe();
   } else if(isServerMode(m)){
     stopBrowserMl();
-    if(aiWs && aiWs.__mode && aiWs.__mode !== m) stopLegionAi();  // bilgisayar ↔ Pi geçişinde eski bağlantıyı kapat
+    const sameHost = (a,b)=> a!=='pi' && b!=='pi';
+    if(aiWs && aiWs.__mode && aiWs.__mode !== m){
+      if(sameHost(aiWs.__mode, m) && aiConnected){ sendServerMode(); showServerStatus(); }  // bilgisayar: YOLOE ↔ füzyon
+      else stopLegionAi();  // bilgisayar ↔ Pi geçişinde eski bağlantıyı kapat
+    }
     $('aiWsUrl').value = store.get(serverUrlKey(m), m==='pi' ? 'ws://raspberrypi.local:8000/ws' : defaultWsUrl());
     if(!aiConnected){
       stat('stAi','off', m==='pi' ? 'AI: Raspberry Pi bekleniyor' : 'AI: sunucu bekleniyor');
       $('telAi').textContent = m==='pi' ? 'Raspberry Pi' : 'YOLO sunucusu';
       $('mlStatusText').textContent = m==='pi'
         ? 'Durum: Raspberry Pi seçildi. Pi’de yolo-server/baslat-raspberrypi.sh dosyasını çalıştırın; adres varsayılan olarak raspberrypi.local (Pi’nin adı farklıysa değiştirin), sonra “Sunucuya Bağlan”a basın.'
+        : m==='fusion'
+        ? 'Durum: Füzyon seçildi (deneysel). Aynı kare hem YOLOE’ye hem YOLOv8’e verilir, kutular WBF ile birleştirilir — GPU’lu bilgisayar önerilir. Bu ikiz sürümün yolo-server’ını çalıştırıp “Sunucuya Bağlan”a basın.'
         : 'Durum: YOLO sunucusu seçildi. Bu bilgisayarda yolo-server’ı çalıştırıp “Sunucuya Bağlan”a basın.';
     }
   }
